@@ -260,6 +260,22 @@
           transform-origin:50% 12%;
           animation:pineSway 6s ease-in-out infinite alternate;
         }
+        [data-fiesta="navidad"] .post-card .seal {
+          transform-origin:50% -10px;
+          animation:baubleBreeze 8.6s ease-in-out infinite;
+          animation-delay:var(--breeze-offset, -.6s);
+        }
+        [data-fiesta="navidad"] .post-card .seal--fiona { animation-duration:9.1s }
+        [data-fiesta="navidad"] .post-card:nth-child(even) { --breeze-offset:-1.35s }
+        [data-fiesta="navidad"] .post-card:nth-child(3n) { --breeze-offset:-2.1s }
+        @keyframes baubleBreeze {
+          0%,100% { transform:rotate(-4deg) }
+          17% { transform:rotate(7deg) }
+          33% { transform:rotate(-5deg) }
+          49% { transform:rotate(3deg) }
+          64% { transform:rotate(-2deg) }
+          82% { transform:rotate(5deg) }
+        }
         @keyframes pineSway {
           from { transform:rotate(-.45deg) translateY(-1px) }
           to { transform:rotate(.45deg) translateY(1px) }
