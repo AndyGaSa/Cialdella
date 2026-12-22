@@ -17,6 +17,104 @@
     <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
     <link rel="dns-prefetch" href="https://unpkg.com" />
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600;700&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <script>
+      (() => {
+        // Gregorian Easter Sunday (Meeus/Jones/Butcher).
+        function easter(year) {
+          const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+          const f = Math.floor((b + 8) / 25);
+          const h = (19*a + b - Math.floor(b/4) - Math.floor((b-f+1)/3) + 15) % 30;
+          const l = (32 + 2*(b%4) + 2*Math.floor(c/4) - h - c%4) % 7;
+          const n = h + l - 7*Math.floor((a + 11*h + 22*l)/451) + 114;
+          return Date.UTC(year, Math.floor(n/31)-1, n%31+1);
+        }
+
+        function holiday(year, month, day) {
+          const md = month*100 + day;
+          if (md >= 1231 || md <= 102) return "nuevo";
+          if (md <= 106) return "reyes";
+          if (md >= 210 && md <= 214) return "amor";
+          const offset = (Date.UTC(year, month-1, day) - easter(year)) / 86400000;
+          if (offset >= -3 && offset <= 1) return "pascua";
+          if (md >= 1024 && md <= 1031) return "halloween";
+          if (md >= 1201) return "navidad";
+          return "";
+        }
+
+        const calendar = new Intl.DateTimeFormat("es-ES", {
+          timeZone: "Europe/Madrid", year: "numeric", month: "numeric", day: "numeric"
+        });
+        function refresh() {
+          const parts = Object.fromEntries(calendar.formatToParts(new Date())
+            .map(({type, value}) => [type, Number(value)]));
+          const theme = holiday(parts.year, parts.month, parts.day);
+          const root = document.documentElement;
+          if (theme) root.dataset.fiesta = theme;
+          else delete root.dataset.fiesta;
+        }
+        refresh();
+        setInterval(refresh, 60000);
+        document.addEventListener("visibilitychange", refresh);
+      })();
+    </script>
+    <style>
+      [data-fiesta="navidad"] {
+        --tone: #165440; --trim: #b42c40; --wash: #c3e3d6; --paper: #fff6e6;
+        --wish: "✦  Feliz Navidad  ✦";
+      }
+      [data-fiesta="nuevo"] {
+        --tone: #192955; --trim: #976113; --wash: #cdd7fa; --paper: #fff4d8;
+        --wish: "✧  ¡Feliz Año Nuevo!  ✧";
+      }
+      [data-fiesta="reyes"] {
+        --tone: #512e77; --trim: #96530e; --wash: #e2d2fc; --paper: #fff2ce;
+        --wish: "♛  Felices Reyes  ♛";
+      }
+      [data-fiesta="amor"] {
+        --tone: #942349; --trim: #b42a55; --wash: #ffcbda; --paper: #fff1eb;
+        --wish: "♥  Feliz San Valentín  ♥";
+      }
+      [data-fiesta="pascua"] {
+        --tone: #356044; --trim: #784798; --wash: #d3efcd; --paper: #faf0ff;
+        --wish: "✿  Feliz Pascua  ✿";
+      }
+      [data-fiesta="halloween"] {
+        --tone: #39224f; --trim: #ac410c; --wash: #d6c2ea; --paper: #ffe3c3;
+        --wish: "🎃  ¡Feliz Halloween!  🎃";
+      }
+      [data-fiesta] body, [data-fiesta] .gate {
+        background:
+          radial-gradient(circle, white 1.5px, transparent 2px) 0 0 / 47px 47px,
+          radial-gradient(circle, #ffffffad 2px, transparent 3px) 17px 6px / 83px 83px,
+          linear-gradient(135deg, var(--wash), var(--paper) 60%, var(--wash));
+      }
+      [data-fiesta] .gate-title, [data-fiesta] .brand-text h1,
+      [data-fiesta] .sidebar-card h2 { color: var(--tone); }
+      [data-fiesta] .primary { background: var(--tone); color: white; }
+      [data-fiesta] .gate-dot { background: var(--trim); }
+      [data-fiesta] .gate-dot--two { background: var(--tone); }
+      [data-fiesta] .gate-card, [data-fiesta] .brand {
+        border: 1px solid var(--wash);
+        background: linear-gradient(white, var(--paper));
+      }
+      [data-fiesta] .gate-card::before, [data-fiesta] .brand::after {
+        content: var(--wish);
+        display: block;
+        text-align: center;
+        font: 600 1rem/1.3 "Fraunces", serif;
+        color: var(--trim);
+      }
+      [data-fiesta] .gate-card::before { margin-bottom: 16px; }
+      [data-fiesta="navidad"] .gate-orbit::before {
+        content: "";
+        display: block;
+        height: 85px;
+        background: center top / 240px 85px repeat-x url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 85'%3E%3Cpath d='M0 0Q120 70 240 0M40 19v13M120 35v23M200 19v13' stroke='%23165440' stroke-width='2' fill='none'/%3E%3Ccircle cx='40' cy='42' r='11' fill='%23bb3346'/%3E%3Ccircle cx='200' cy='42' r='11' fill='%23165440'/%3E%3Cpath fill='%23d89523' d='M120 47l5 11 12 1-9 9 2 12-10-6-10 6 2-12-9-9 12-1Z'/%3E%3Cpath stroke='white' stroke-width='3' stroke-linecap='round' d='M34 41l2-3M194 41l2-3'/%3E%3C/svg%3E");
+      }
+      @media (min-height: 640px) {
+        [data-fiesta="navidad"] .gate { padding-top: 92px; }
+      }
+    </style>
   </head>
   <body>
     <div id="app" class="app-root" v-cloak>
