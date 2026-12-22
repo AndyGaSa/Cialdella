@@ -115,6 +115,67 @@
         [data-fiesta="navidad"] .gate { padding-top: 92px; }
       }
     </style>
+    <style>
+      .winter-player { display:none }
+      [data-fiesta="navidad"] {
+        --cabin: url(data:image/gif;base64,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);
+        --friends: url(data:image/gif;base64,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);
+        --ribbon: repeating-linear-gradient(45deg,#b92540 0 8px,#fff9e8 8px 14px,#18614a 14px 22px,#fff9e8 22px 28px);
+        --lights: radial-gradient(circle at 8px 6px,#ffcc59 3px,transparent 4px),
+          radial-gradient(circle at 24px 6px,#ff695e 3px,transparent 4px),
+          radial-gradient(circle at 40px 6px,#acedd2 3px,transparent 4px);
+      }
+      [data-fiesta="navidad"] :is(.winter-player,.topbar,.mobile-card,.brand,.sidebar-card,.likes-mobile-card,.gate-card) {
+        border:2px solid #d5ab59;
+        background:linear-gradient(130deg,#fffdfa,#fff2d6);
+        box-shadow:inset 0 0 0 4px #fffdf6,0 8px 25px #0f423821;
+      }
+      [data-fiesta="navidad"] .winter-player {
+        display:flex; align-items:center; justify-content:center; flex-wrap:wrap;
+        gap:8px; padding:13px 10px; border-radius:20px; color:#fff6d8;
+        background:var(--lights),linear-gradient(110deg,#113e35,#185e49);
+        background-size:48px 100%,48px 100%,48px 100%,cover;
+        box-shadow:0 6px 16px #113e3526;
+        font:600 16px Fraunces,serif;
+      }
+      .winter-player button { background:#fff6df; color:#86213a; padding:8px 14px; border:0; border-radius:24px; cursor:pointer; font:600 14px "Space Grotesk",sans-serif }
+      .winter-player button[aria-pressed=true] { background:#ffdf87; color:#183e35 }
+      [data-fiesta="navidad"] :is(.post-card,.post-detail,.editor,.card-form,.restaurant-card,.likes-item) {
+        border:5px solid transparent;
+        background:linear-gradient(145deg,#fffdf5,#fff4db) padding-box,var(--ribbon) border-box;
+        box-shadow:0 9px 22px #143f3324,inset 0 0 0 2px #e6c98a;
+      }
+      [data-fiesta="navidad"] :is(.post-card,.post-detail)::before { display:none }
+      [data-fiesta="navidad"] :is(.post-card,.post-detail,.editor) {
+        --scene:var(--cabin);
+        padding-top:86px;
+        background:var(--scene) center top / 288px 64px repeat-x padding-box,
+          linear-gradient(#fffdf6,#fff6e3) padding-box,var(--ribbon) border-box;
+      }
+      [data-fiesta="navidad"] :is(.post-card:nth-child(even),.editor,.likes-detail) { --scene:var(--friends) }
+      [data-fiesta="navidad"] .post-card { padding-top:76px; transition:transform .2s }
+      [data-fiesta="navidad"] .seal { right:8px; top:8px }
+      [data-fiesta="navidad"] :is(.post-card,.post-detail,.editor,.sidebar-card) :is(h1,h2,h3) { color:#8d1d34; font-family:Fraunces,serif }
+      [data-fiesta="navidad"] :is(.post-card,.post-detail,.editor,.gate-card)::after {
+        content:"❄　✦　♥　✦　❄"; display:block; text-align:center;
+        color:#a8243a; font-size:15px; margin:10px auto 0; pointer-events:none;
+      }
+      [data-fiesta="navidad"] .rich-toolbar { padding:10px; border-radius:14px; background:#deeddf; border:1px solid #9ab996 }
+      [data-fiesta="navidad"] :is(.rich-editor,.editor input,.editor textarea) { background:#fffefa; border:2px solid #dbc28a; color:#26352c }
+      [data-fiesta="navidad"] .rich-editor:focus { outline:2px solid #18614a }
+      [data-fiesta="navidad"] .primary { background:linear-gradient(120deg,#a01c37,#84182e); box-shadow:0 3px 0 #631426 }
+      [data-fiesta="navidad"] .gate-card { padding-top:82px; background:var(--cabin) center top / 288px 64px repeat-x, #fff8ea }
+      @media (hover:hover) and (prefers-reduced-motion:no-preference) {
+        [data-fiesta="navidad"] .post-card:hover { transform:translateY(-4px) rotate(-.5deg) }
+      }
+      @media (prefers-reduced-motion:reduce) {
+        .winter-motion { display:none }
+        [data-fiesta="navidad"] { --cabin:var(--ribbon); --friends:var(--ribbon) }
+        [data-fiesta="navidad"] * { animation:none!important; transition:none!important }
+      }
+      [data-fiesta="navidad"][data-still] { --cabin:var(--ribbon); --friends:var(--ribbon) }
+      [data-fiesta="navidad"][data-still] * { animation:none!important }
+    </style>
   </head>
   <body>
     <div id="app" class="app-root" v-cloak>
@@ -280,6 +341,11 @@
       </aside>
 
       <main class="content">
+        <div class="winter-player">
+          <span>✦ Navidad en Cialdella ✦</span>
+          <button type="button" class="winter-music" aria-pressed="false">♫ Jingle Bells</button>
+          <button type="button" class="winter-motion">Pausar GIFs</button>
+        </div>
         <div class="mobile-card" v-if="view === 'list'">
           <h2>Diario de fiona</h2>
           <p class="muted">cronicas de un no ligue</p>
@@ -695,5 +761,66 @@
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script defer src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
     <script defer src="app.js"></script>
+    <script>
+      (() => {
+        const root = document.documentElement;
+        let audio, timer, beat = 0;
+        // Jingle Bells, arranged for bells and bass.
+        const melody = ("EEE-EEE-EGCDE---" +
+          "FFFFFEEEEDDED-G-" +
+          "EEE-EEE-EGCDE---" + "FFFFFEEEGGFDC---").split("");
+        const notes = {C:523.25,D:587.33,E:659.25,F:698.46,G:783.99};
+        function chime(hz, volume, length) {
+          const osc = audio.createOscillator(), gain = audio.createGain();
+          const now = audio.currentTime;
+          osc.frequency.value = hz;
+          gain.gain.setValueAtTime(0,now);
+          gain.gain.linearRampToValueAtTime(volume,now+.015);
+          gain.gain.exponentialRampToValueAtTime(.0001,now+length);
+          osc.connect(gain).connect(audio.destination);
+          osc.start(now);
+          osc.stop(now+length);
+        }
+        function playBeat() {
+          const hz = notes[melody[beat]];
+          if (hz) { chime(hz,.058,.85); chime(hz*2.01,.012,.34); }
+          if (beat%4===0) chime(notes["CCCCFFGGCCCCFFGC"[beat/4]]/4,.04,1.3);
+          beat = (beat+1)%melody.length;
+        }
+        function sync() {
+          document.querySelectorAll(".winter-music").forEach(button => {
+            button.textContent = audio ? "Pausar música" : "♫ Jingle Bells";
+            button.setAttribute("aria-pressed",String(!!audio));
+          });
+          document.querySelectorAll(".winter-motion").forEach(button => {
+            button.textContent = root.hasAttribute("data-still") ? "Activar GIFs" : "Pausar GIFs";
+          });
+        }
+        function stop() {
+          clearInterval(timer);
+          audio?.close();
+          audio = null;
+          sync();
+        }
+        document.addEventListener("click", event => {
+          if (root.dataset.fiesta !== "navidad") return;
+          if (event.target.closest(".winter-motion")) {
+            root.toggleAttribute("data-still");
+            sync();
+          }
+          if (!event.target.closest(".winter-music")) return;
+          if (audio) return stop();
+          audio = new (window.AudioContext || window.webkitAudioContext)();
+          audio.resume().catch(stop);
+          playBeat();
+          timer = setInterval(playBeat,360);
+          sync();
+        });
+        new MutationObserver(() => {
+          if (root.dataset.fiesta !== "navidad" && audio) stop();
+        }).observe(root,{attributes:true,attributeFilter:["data-fiesta"]});
+        window.addEventListener("pagehide", stop);
+      })();
+    </script>
   </body>
 </html>
