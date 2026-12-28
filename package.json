@@ -1,0 +1,11 @@
+{
+  "name": "cialdella",
+  "private": true,
+  "description": "Blog estatico Cialdella. Sin dependencias: herramientas via bunx.",
+  "scripts": {
+    "lint": "bunx oxlint@1.99.0 app.js",
+    "check": "bunx oxlint@1.99.0 app.js",
+    "fmt": "bunx oxfmt@0.84.0 app.js",
+    "fmt:check": "bunx oxfmt@0.84.0 --check app.js"
+  }
+}

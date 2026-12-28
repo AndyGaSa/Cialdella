@@ -103,3 +103,7 @@ The edit code is set in `app.js`:
 ```js
 const EDIT_CODE = "tengo1bigote";
 ```
+
+## Development
+
+Static site, no dependencies and no build step. With Bun: `bun run lint` and `bun run check` (oxlint on `app.js`, pinned via `bunx`), `bun run fmt` / `bun run fmt:check` (oxfmt). There are no tests. Current code is not oxfmt-formatted, so `fmt:check` fails until a dedicated formatting change. `package.json` is dev tooling only and is not copied to the Pages site.
