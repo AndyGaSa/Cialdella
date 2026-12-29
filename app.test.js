@@ -1,9 +1,25 @@
 import { test, expect, mock, afterEach } from "bun:test";
-mock.module("@supabase/supabase-js", () => ({ createClient: () => ({}) }));
+mock.module("pocketbase", () => ({
+  default: class {
+    constructor() {
+      this.authStore = { isValid: false, record: null, clear() {} };
+      this.files = { getToken: async () => "", getURL: () => "" };
+    }
+    autoCancellation() {}
+    collection() {
+      return {};
+    }
+    filter(expr) {
+      return expr;
+    }
+  },
+}));
 const { default: app } = await import("./app.js");
 const methods = app.methods;
 afterEach(() => {
   delete globalThis.localStorage;
+  delete globalThis.window;
+  delete globalThis.document;
 });
 test("Recovery mode clears messages and address on return to sign in", () => {
   const state = {
@@ -19,52 +35,6 @@ test("Recovery mode clears messages and address on return to sign in", () => {
     "",
     "",
   ]);
-});
-test("Only stored media paths and project URLs are re-signed", () => {
-  const path = "likes/abc/test.jpg";
-  const legacy = "https://ejfapcgmmbgdxakzqkfe.supabase.co/storage/v1/";
-  const selfHosted = "https://api.fcialdella.blog/storage/v1/";
-  const homelab = "https://cialdella-api.andygarcia.dev/storage/v1/";
-  expect(methods.toStoragePath(path)).toBe(path);
-  for (const base of [legacy, selfHosted, homelab]) {
-    expect(methods.toStoragePath(base + "object/sign/media/" + path + "?token=x")).toBe(path);
-    expect(methods.toStoragePath(base + "object/public/media/" + path)).toBe(path);
-    expect(methods.toStoragePath(base + "object/authenticated/media/" + path)).toBe(path);
-    expect(methods.toStoragePath(base + "render/image/public/media/" + path + "?width=800")).toBe(path);
-  }
-  // Relative signed URL as returned by self-hosted Storage, and encoded segments.
-  expect(methods.toStoragePath("/storage/v1/object/sign/media/" + path + "?token=x")).toBe(path);
-  expect(methods.toStoragePath(legacy + "object/public/media/likes/a%20b/foto%20%C3%B1.jpg")).toBe(
-    "likes/a b/foto ñ.jpg",
-  );
-  // Never re-sign external, preview, other-bucket or traversal values.
-  expect(methods.toStoragePath("https://example.org/photo.jpg")).toBe("");
-  expect(
-    methods.toStoragePath("https://api.fcialdella.blog.evil.example/storage/v1/object/public/media/" + path),
-  ).toBe("");
-  expect(methods.toStoragePath(legacy + "object/public/other/" + path)).toBe("");
-  expect(methods.toStoragePath("blob:https://fcialdella.blog/1234")).toBe("");
-  expect(methods.toStoragePath("data:image/png;base64,AAAA")).toBe("");
-  expect(methods.toStoragePath("../secret.jpg")).toBe("");
-  expect(methods.toStoragePath("likes/../../secret.jpg")).toBe("");
-  expect(methods.toStoragePath("")).toBe("");
-  expect(methods.toStoragePath(null)).toBe("");
-});
-test("Hydration re-signs legacy URLs and never falls back to the old host", async () => {
-  const legacyUrl =
-    "https://ejfapcgmmbgdxakzqkfe.supabase.co/storage/v1/object/sign/media/likes/a.jpg?token=old";
-  const ok = {
-    toStoragePath: methods.toStoragePath,
-    signMediaPath: async (path) => "https://api.fcialdella.blog/storage/v1/object/sign/media/" + path,
-  };
-  expect((await methods.hydrateMediaItem.call(ok, { url: legacyUrl })).url).toContain("api.fcialdella.blog");
-  expect((await methods.hydrateLikeItem.call(ok, { image_url: legacyUrl })).image_path).toBe("likes/a.jpg");
-  const failing = { toStoragePath: methods.toStoragePath, signMediaPath: async () => "" };
-  expect((await methods.hydrateMediaItem.call(failing, { url: legacyUrl })).url).toBe("");
-  expect((await methods.hydrateLikeItem.call(failing, { image_url: legacyUrl })).image_url).toBe("");
-  // External images are left untouched.
-  const external = { url: "https://example.org/photo.jpg" };
-  expect(await methods.hydrateMediaItem.call(failing, external)).toEqual(external);
 });
 test("Stale and corrupted cache entries are ignored", () => {
   const storage = new Map();
@@ -102,15 +72,15 @@ test("Invalid password recovery requests do not start a network operation", asyn
   expect(state.forgotPasswordError).toBeTruthy();
   expect(state.isSendingReset).toBeFalsy();
 });
-
-test("Cache is namespaced by endpoint and stale entries are purged", () => {
-  expect(methods.cacheKey("posts")).toStartWith("cialdella:v2:");
+test("Cache is namespaced by backend and previous-backend entries are purged", () => {
+  expect(methods.cacheKey("posts")).toStartWith("cialdella:v3:");
   expect(methods.cacheKey("posts")).toEndWith(":posts");
   const storage = new Map([
     ["cialdella_posts", "legacy"],
-    ["cialdella:v2:old.example:posts", "other-endpoint"],
+    ["cialdella:v2:cialdella-api.andygarcia.dev:posts", "supabase-era"],
+    ["cialdella:v3:old.example:posts", "other-backend"],
     [methods.cacheKey("posts"), "current"],
-    ["sb-legacy-auth-token", "session"],
+    ["pocketbase_auth", "session"],
     ["unrelated", "keep"],
   ]);
   globalThis.localStorage = {
@@ -124,6 +94,43 @@ test("Cache is namespaced by endpoint and stale entries are purged", () => {
   };
   methods.purgeStaleCaches.call({ storageAvailable: methods.storageAvailable });
   expect([...storage.keys()].sort()).toEqual(
-    [methods.cacheKey("posts"), "sb-legacy-auth-token", "unrelated"].sort(),
+    [methods.cacheKey("posts"), "pocketbase_auth", "unrelated"].sort(),
   );
+});
+test("A reset link opens recovery mode and the token leaves the URL", () => {
+  let replacedUrl = "";
+  globalThis.window = {
+    location: { hash: "#reset_token=abc123", search: "", pathname: "/" },
+    history: {
+      replaceState: (_state, _title, url) => {
+        replacedUrl = url;
+      },
+    },
+  };
+  globalThis.document = { title: "CIALDELLA" };
+  const state = {
+    clearRecoveryUrl: methods.clearRecoveryUrl,
+    gateUnlocked: true,
+    forgotPasswordMode: true,
+  };
+  methods.startRecoveryFromUrl.call(state);
+  expect(state.gateUnlocked).toBe(false);
+  expect(state.forgotPasswordMode).toBe(false);
+  expect(state.recoveryMode).toBe(true);
+  expect(state.recoveryReady).toBe(true);
+  expect(state.recoveryToken).toBe("abc123");
+  expect(replacedUrl).toBe("/");
+});
+test("Recovery passwords must be at least 8 characters and match", async () => {
+  const short = { recoveryPassword: "short", recoveryPasswordConfirm: "short", recoveryToken: "abc" };
+  await methods.submitRecoveryPassword.call(short);
+  expect(short.recoveryError).toContain("8 caracteres");
+
+  const mismatch = {
+    recoveryPassword: "long-enough",
+    recoveryPasswordConfirm: "different-password",
+    recoveryToken: "abc",
+  };
+  await methods.submitRecoveryPassword.call(mismatch);
+  expect(mismatch.recoveryError).toContain("no coinciden");
 });

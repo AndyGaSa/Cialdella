@@ -30,6 +30,7 @@
         ¿Olvidaste la contraseña?
       </button>
       <p class="gate-error" v-if="gateError">{{ gateError }}</p>
+      <p class="gate-sub" v-if="gateMessage" style="color: #4caf50; margin-top: 16px;">✅ {{ gateMessage }}</p>
     </template>
 
     <!-- 🔧 NEW: FORGOT PASSWORD FORM -->
@@ -65,14 +66,14 @@
     <!-- PASSWORD RECOVERY (from email link) -->
     <template v-if="recoveryMode">
       <h1 class="gate-title">Nueva contraseña</h1>
-      <p class="gate-sub">vino un enlace de recovery de supabase y ahora toca cambiarla aqui.</p>
+      <p class="gate-sub">vino un enlace de recovery y ahora toca cambiarla aqui.</p>
       <form class="gate-form" @submit.prevent="submitRecoveryPassword">
         <input
           v-model="recoveryPassword"
           type="password"
           placeholder="nueva contraseña"
           required
-          minlength="6"
+          minlength="8"
           @input="recoveryError = ''"
         />
         <input
@@ -80,7 +81,7 @@
           type="password"
           placeholder="repite la contraseña"
           required
-          minlength="6"
+          minlength="8"
           @input="recoveryError = ''"
         />
         <button class="primary" type="submit" :disabled="!recoveryReady || isSavingRecovery">

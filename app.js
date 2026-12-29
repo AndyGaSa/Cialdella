@@ -1,28 +1,14 @@
-import { createClient } from "@supabase/supabase-js";
-const SUPABASE_URL = "https://cialdella-api.andygarcia.dev";
-const SUPABASE_ANON_KEY = "sb_publishable_rAH3NtHHq1hIQFnkMVcAbY_X3rO-ZAi";
-const SIGNED_URL_TTL = 60 * 60 * 24 * 7;
-const MEDIA_BUCKET = "media";
-// Hosts whose stored Storage URLs must keep resolving after a backend move:
-// the current endpoint, the legacy Supabase Cloud project and the planned
-// self-hosted endpoint. Cutover = change SUPABASE_URL + publishable key only;
-// rows/cache holding URLs from either host are re-signed against SUPABASE_URL.
-const STORAGE_HOSTS = new Set([
-  new URL(SUPABASE_URL).host,
-  "ejfapcgmmbgdxakzqkfe.supabase.co",
-  "api.fcialdella.blog",
-  "cialdella-api.andygarcia.dev",
-]);
-// Cache entries hold already-signed URLs, so namespace them by endpoint host:
-// after a cutover, entries signed by the previous host are never served.
-const CACHE_PREFIX = `cialdella:v2:${new URL(SUPABASE_URL).host}:`;
+import { backend, POCKETBASE_URL, parseResetToken } from "./backend.js";
+
+// Cache entries hold protected-file URLs with a short-lived file token, so
+// namespace them by backend host and version: after a backend move, entries
+// minted by the previous backend are never served.
+const CACHE_PREFIX = `cialdella:v3:${new URL(POCKETBASE_URL).host}:`;
 const LEGACY_CACHE_KEYS = ["cialdella_posts", "cialdella_likes", "cialdella_restaurants"];
 const GATE_EMAILS = {
   fiona: "andybdn@hotmail.es",
   andy: "iam@andygarcia.dev",
 };
-const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-const hasSupabase = Boolean(supabaseClient);
 
 export default {
   data() {
@@ -30,6 +16,7 @@ export default {
       gateUnlocked: false,
       gateInput: "",
       gateError: "",
+      gateMessage: "",
       forgotPasswordMode: false,
       forgotPasswordEmail: "",
       forgotPasswordError: "",
@@ -37,6 +24,7 @@ export default {
       isSendingReset: false,
       recoveryMode: false,
       recoveryReady: false,
+      recoveryToken: "",
       recoveryPassword: "",
       recoveryPasswordConfirm: "",
       recoveryError: "",
@@ -75,6 +63,8 @@ export default {
         imageFile: null,
         imagePreview: "",
         imageUrl: "",
+        imagePath: "",
+        externalUrl: "",
         isObjectUrl: false,
       },
       restaurantEditor: {
@@ -122,17 +112,25 @@ export default {
       appRoot.classList.add("vue-ready");
     }
     this.buildGateFloats();
-    if (hasSupabase && supabaseClient) {
-      this.startRecoveryFromUrl()
-        .then(() => supabaseClient.auth.getSession())
-        .then(({ data }) => {
-          if (data?.session) {
-            this.currentUserId = data.session.user?.id || "";
-            if (!this.recoveryMode) {
-              this.gateUnlocked = true;
-            }
+    this.purgeStaleCaches();
+    const knownPerson = backend.currentUser()?.person_key;
+    if (knownPerson === "andy" || knownPerson === "fiona") {
+      this.gateUser = knownPerson;
+    }
+    this.startRecoveryFromUrl();
+    // A reset link opened in an already-loaded tab only changes the hash,
+    // so also listen for it (fresh-page load is handled above).
+    window.addEventListener("hashchange", this.startRecoveryFromUrl);
+    if (!this.recoveryMode) {
+      backend.session().then((record) => {
+        if (record) {
+          this.currentUserId = record.id || "";
+          if (record.person_key === "andy" || record.person_key === "fiona") {
+            this.gateUser = record.person_key;
           }
-        });
+          this.gateUnlocked = true;
+        }
+      });
     }
   },
   watch: {
@@ -147,6 +145,7 @@ export default {
       this.mediaQuery.removeEventListener("change", this.handleMediaChange);
     }
     window.removeEventListener("keydown", this.handleKeydown);
+    window.removeEventListener("hashchange", this.startRecoveryFromUrl);
   },
   methods: {
     toggleForgotPassword() {
@@ -168,32 +167,22 @@ export default {
         return;
       }
 
-      if (!hasSupabase || !supabaseClient) {
-        this.forgotPasswordError = "No hay internet. Intenta más tarde.";
-        return;
-      }
-
       this.isSendingReset = true;
       this.forgotPasswordError = "";
       this.forgotPasswordMessage = "";
 
       try {
-        const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-          redirectTo: `${window.location.origin}`, // Uses your production domain
-        });
-
-        if (error) {
-          this.forgotPasswordError = error.message || "No pude enviar el email.";
-          return;
-        }
-
-        this.forgotPasswordMessage = `Email enviado a ${email}. Revisa tu bandeja.`;
+        await backend.requestPasswordReset(email);
+        // PocketBase answers the same whether or not the account exists.
+        this.forgotPasswordMessage = `Si ${email} tiene cuenta, te llegará un enlace. Revisa tu bandeja.`;
         this.forgotPasswordEmail = "";
 
         // Close form after 5 seconds
         setTimeout(() => {
           this.forgotPasswordMode = false;
         }, 5000);
+      } catch (error) {
+        this.forgotPasswordError = error.message || "No pude enviar el email.";
       } finally {
         this.isSendingReset = false;
       }
@@ -214,45 +203,28 @@ export default {
       });
       this.gateFloatItems = items;
     },
-    async startRecoveryFromUrl() {
-      if (!hasSupabase || !supabaseClient) return;
-      const hash = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : "";
-      if (!hash) return;
-      const params = new URLSearchParams(hash);
-      const type = params.get("type");
-      const accessToken = params.get("access_token");
-      const refreshToken = params.get("refresh_token");
-      if (type !== "recovery" || !accessToken || !refreshToken) return;
-
+    startRecoveryFromUrl() {
+      const token = parseResetToken(window.location.hash, window.location.search);
+      if (!token) return;
+      this.gateUnlocked = false;
+      this.forgotPasswordMode = false;
       this.recoveryMode = true;
+      this.recoveryReady = true;
+      this.recoveryToken = token;
       this.recoveryMessage = "Enlace recibido. Ahora pon la nueva contraseña.";
       this.recoveryError = "";
-
-      const { data, error } = await supabaseClient.auth.setSession({
-        access_token: accessToken,
-        refresh_token: refreshToken,
-      });
-
-      if (error || !data?.session) {
-        this.recoveryError = "No pude validar el enlace de recuperación. Pide otro email.";
-        return;
-      }
-
-      this.currentUserId = data.session.user?.id || "";
-      this.recoveryReady = true;
-      this.clearAuthHash();
+      this.clearRecoveryUrl();
     },
-    clearAuthHash() {
-      const cleanUrl = `${window.location.pathname}${window.location.search}`;
+    clearRecoveryUrl() {
+      const params = new URLSearchParams(window.location.search);
+      params.delete("reset_token");
+      const query = params.toString();
+      const cleanUrl = `${window.location.pathname}${query ? `?${query}` : ""}`;
       window.history.replaceState({}, document.title, cleanUrl);
     },
     initializeApp() {
       if (this.hasInitialized) return;
       this.hasInitialized = true;
-      if (!hasSupabase) {
-        this.errorMsg = "Supabase no está cargado. Abre la página con internet o en GitHub Pages.";
-        return;
-      }
       this.lightbox = { open: false, url: "" };
       this.mediaQuery = window.matchMedia("(max-width: 960px)");
       this.handleMediaChange = (event) => {
@@ -311,8 +283,8 @@ export default {
     cacheKey(name) {
       return `${CACHE_PREFIX}${name}`;
     },
-    // Drop pre-namespace entries and entries signed by another endpoint host,
-    // without touching other apps' keys or the Supabase auth session.
+    // Drop pre-namespace and previous-backend entries, without touching
+    // other apps' keys or the PocketBase auth session (pocketbase_auth).
     purgeStaleCaches() {
       if (!this.storageAvailable()) return;
       try {
@@ -321,7 +293,8 @@ export default {
           const key = localStorage.key(i);
           if (!key) continue;
           if (LEGACY_CACHE_KEYS.includes(key)) stale.push(key);
-          else if (key.startsWith("cialdella:v2:") && !key.startsWith(CACHE_PREFIX)) stale.push(key);
+          else if (key.startsWith("cialdella:v2:")) stale.push(key);
+          else if (key.startsWith("cialdella:v3:") && !key.startsWith(CACHE_PREFIX)) stale.push(key);
         }
         stale.forEach((key) => localStorage.removeItem(key));
       } catch {
@@ -421,93 +394,6 @@ export default {
         node.replaceWith(span);
       });
       return holder.innerHTML;
-    },
-    // Normalise anything that may be stored in the DB/cache to a bucket-relative
-    // path: relative paths, public/signed/authenticated/render URLs from the
-    // legacy Cloud host or the self-hosted host, and absolute /storage/v1/...
-    // paths (self-hosted signed URLs can be relative). External URLs, blob:/data:
-    // previews, other buckets and traversal return "" and are never re-signed.
-    toStoragePath(value = "") {
-      if (typeof value !== "string") return "";
-      const input = value.trim();
-      if (!input || /^(blob|data):/i.test(input) || input.startsWith("//")) return "";
-      const storagePathname = new RegExp(
-        `^/storage/v1/(?:object|render/image)/(?:public|sign|authenticated)/${MEDIA_BUCKET}/(.+)$`,
-      );
-      let candidate = "";
-      if (/^https?:\/\//i.test(input)) {
-        let url;
-        try {
-          url = new URL(input);
-        } catch {
-          return "";
-        }
-        if (!STORAGE_HOSTS.has(url.host)) return "";
-        candidate = url.pathname.match(storagePathname)?.[1] || "";
-      } else if (input.startsWith("/")) {
-        candidate = input.split(/[?#]/)[0].match(storagePathname)?.[1] || "";
-      } else {
-        candidate = input.replace(/^\.\//, "").split(/[?#]/)[0];
-      }
-      if (!candidate) return "";
-      let decoded;
-      try {
-        decoded = decodeURIComponent(candidate);
-      } catch {
-        return "";
-      }
-      const segments = decoded.split("/");
-      if (
-        decoded.startsWith("/") ||
-        decoded.includes("\\") ||
-        segments.some((segment) => !segment || segment === "." || segment === "..")
-      ) {
-        return "";
-      }
-      return decoded;
-    },
-    async signMediaPath(path) {
-      const storagePath = this.toStoragePath(path || "");
-      if (!storagePath || !supabaseClient) return "";
-      const { data, error } = await supabaseClient.storage
-        .from(MEDIA_BUCKET)
-        .createSignedUrl(storagePath, SIGNED_URL_TTL);
-      if (error) return "";
-      const signedUrl = data?.signedUrl || "";
-      // Self-hosted Storage may return a relative signed URL; absolutise it
-      // against the current endpoint instead of the page origin.
-      if (signedUrl.startsWith("/")) return `${SUPABASE_URL}${signedUrl}`;
-      if (signedUrl.startsWith("storage/v1/")) return `${SUPABASE_URL}/${signedUrl}`;
-      return signedUrl;
-    },
-    async hydrateMediaItem(item) {
-      const next = { ...item };
-      const path = this.toStoragePath(item?.path || "") || this.toStoragePath(item?.url || "");
-      if (path) {
-        next.path = path;
-        // Always re-sign against the current endpoint; on failure blank the URL
-        // rather than serve a legacy-host or expired signed URL.
-        next.url = (await this.signMediaPath(path)) || "";
-      }
-      return next;
-    },
-    async hydrateLikeItem(item) {
-      const next = { ...item };
-      const path = this.toStoragePath(item?.image_path || "") || this.toStoragePath(item?.image_url || "");
-      if (path) {
-        next.image_url = (await this.signMediaPath(path)) || "";
-        next.image_path = path;
-      }
-      return next;
-    },
-    async hydrateRestaurantItem(item) {
-      const next = {
-        ...item,
-        photos: Array.isArray(item?.photos) ? item.photos : [],
-      };
-      next.photos = await Promise.all(next.photos.map((photo) => this.hydrateMediaItem(photo)));
-      next.score = Number(next.score || 0);
-      return next;
     },
     setEditorContent(target, html) {
       const el =
@@ -645,61 +531,52 @@ export default {
     scrollToTop() {
       window.scrollTo({ top: 0, left: 0, behavior: "auto" });
     },
-    submitGate() {
+    async submitGate() {
       const trimmed = this.gateInput.trim();
       if (!trimmed) return;
-      if (!hasSupabase || !supabaseClient) {
-        this.gateError = "No puedo validar sin internet.";
-        return;
-      }
       this.gateError = "";
+      this.gateMessage = "";
       const email = GATE_EMAILS[this.gateUser] || GATE_EMAILS.fiona;
-      supabaseClient.auth.signInWithPassword({ email, password: trimmed }).then(({ data, error }) => {
-        if (error || !data?.session) {
-          this.gateError = "contraseña incorrecta";
-          return;
-        }
-        this.gateUnlocked = true;
-        this.currentUserId = data.session.user?.id || "";
+      try {
+        const record = await backend.signIn(email, trimmed);
+        this.currentUserId = record.id || "";
         this.gateInput = "";
-      });
+        this.gateUnlocked = true;
+      } catch (error) {
+        this.gateError = error.status === 400 ? "contraseña incorrecta" : "No puedo validar sin internet.";
+      }
     },
     async submitRecoveryPassword() {
       if (this.isSavingRecovery) return;
       const password = this.recoveryPassword.trim();
       const confirmPassword = this.recoveryPasswordConfirm.trim();
 
-      if (!password || password.length < 6) {
-        this.recoveryError = "Pon una contraseña de al menos 6 caracteres.";
+      if (!password || password.length < 8) {
+        this.recoveryError = "Pon una contraseña de al menos 8 caracteres.";
         return;
       }
       if (password !== confirmPassword) {
         this.recoveryError = "Las contraseñas no coinciden.";
         return;
       }
-      if (!hasSupabase || !supabaseClient) {
-        this.recoveryError = "No puedo guardar la contraseña sin internet.";
+      if (!this.recoveryToken) {
+        this.recoveryError = "El enlace ya no vale. Pide otro email.";
         return;
       }
 
       this.isSavingRecovery = true;
       this.recoveryError = "";
       try {
-        const { data, error } = await supabaseClient.auth.updateUser({
-          password,
-        });
-        if (error) {
-          this.recoveryError = error.message;
-          return;
-        }
-
-        this.currentUserId = data.user?.id || this.currentUserId;
-        this.recoveryMessage = "Contraseña cambiada. Ya puedes entrar.";
+        await backend.confirmPasswordReset(this.recoveryToken, password);
         this.recoveryPassword = "";
         this.recoveryPasswordConfirm = "";
+        this.recoveryToken = "";
         this.recoveryMode = false;
         this.recoveryReady = false;
-        this.gateUnlocked = true;
+        // PocketBase does not sign you in after a reset; back to the gate.
+        this.gateMessage = "Contraseña cambiada. Ya puedes entrar.";
+      } catch (error) {
+        this.recoveryError = error.message || "No pude cambiar la contraseña. Pide otro email.";
       } finally {
         this.isSavingRecovery = false;
       }
@@ -768,109 +645,62 @@ export default {
     async loadPosts() {
       this.lightbox = { open: false, url: "" };
       this.isLoading = true;
-      const { data, error } = await supabaseClient
-        .from("posts")
-        .select("id,title,body,media,created_at,updated_at,status,owner")
-        .order("created_at", { ascending: false });
-
-      if (error) {
+      try {
+        this.posts = await backend.listPosts();
+        this.writeCache(this.cacheKey("posts"), this.posts);
+        this.view = "list";
+      } catch (error) {
         this.errorMsg = `No pude cargar los posts. ${error.message}`;
+      } finally {
         this.isLoading = false;
-        return;
       }
-
-      const rawPosts = data || [];
-      const hydrated = await Promise.all(
-        rawPosts.map(async (post) => {
-          if (!Array.isArray(post.media)) return post;
-          const media = await Promise.all(post.media.map((item) => this.hydrateMediaItem(item)));
-          return { ...post, media };
-        }),
-      );
-      this.posts = hydrated;
-      this.writeCache(this.cacheKey("posts"), this.posts);
-      this.view = "list";
-      this.isLoading = false;
     },
     async loadLikes(owner = this.likesOwner) {
       this.likesOwner = owner;
       this.currentLike = null;
       this.isLikesLoading = true;
-      const { data, error } = await supabaseClient
-        .from("likes")
-        .select("id,title,description,image_url,created_at,person")
-        .eq("person", owner)
-        .order("created_at", { ascending: false });
-
-      if (error) {
+      try {
+        this.likes = await backend.listLikes(owner);
+        const cachedLikes = this.readCache(this.cacheKey("likes")) || {};
+        cachedLikes[owner] = this.likes;
+        this.writeCache(this.cacheKey("likes"), cachedLikes);
+      } catch (error) {
         this.likesError = `No pude cargar los gustos. ${error.message}`;
+      } finally {
         this.isLikesLoading = false;
-        return;
       }
-
-      const rawLikes = data || [];
-      this.likes = await Promise.all(rawLikes.map((item) => this.hydrateLikeItem(item)));
-      const cachedLikes = this.readCache(this.cacheKey("likes")) || {};
-      cachedLikes[owner] = this.likes;
-      this.writeCache(this.cacheKey("likes"), cachedLikes);
-      this.isLikesLoading = false;
     },
     async loadRestaurants() {
       this.currentRestaurant = null;
       this.isRestaurantsLoading = true;
       this.restaurantsError = "";
-      const { data, error } = await supabaseClient
-        .from("restaurants")
-        .select("id,name,place,description,score,photos,visit_date,created_at,updated_at")
-        .order("visit_date", { ascending: false, nullsFirst: false })
-        .order("created_at", { ascending: false });
-
-      if (error) {
+      try {
+        this.restaurants = await backend.listRestaurants();
+        this.writeCache(this.cacheKey("restaurants"), this.restaurants);
+      } catch (error) {
         this.restaurantsError = `No pude cargar los restaurantes. ${error.message}`;
+      } finally {
         this.isRestaurantsLoading = false;
-        return;
       }
-
-      const rawRestaurants = data || [];
-      this.restaurants = await Promise.all(rawRestaurants.map((item) => this.hydrateRestaurantItem(item)));
-      this.writeCache(this.cacheKey("restaurants"), this.restaurants);
-      this.isRestaurantsLoading = false;
     },
     async openPost(id) {
-      const { data, error } = await supabaseClient
-        .from("posts")
-        .select("id,title,body,media,created_at,updated_at,status,owner")
-        .eq("id", id)
-        .single();
-
-      if (error) {
+      try {
+        this.currentPost = await backend.getPost(id);
+        this.view = "detail";
+        this.scrollToTop();
+      } catch {
         this.errorMsg = "No encontré ese post.";
-        return;
       }
-
-      const media = Array.isArray(data?.media)
-        ? await Promise.all(data.media.map((item) => this.hydrateMediaItem(item)))
-        : [];
-      this.currentPost = { ...data, media };
-      this.view = "detail";
-      this.scrollToTop();
     },
     async openRestaurant(id) {
       this.restaurantsError = "";
-      const { data, error } = await supabaseClient
-        .from("restaurants")
-        .select("id,name,place,description,score,photos,visit_date,created_at,updated_at")
-        .eq("id", id)
-        .single();
-
-      if (error) {
+      try {
+        this.currentRestaurant = await backend.getRestaurant(id);
+        this.view = "restaurants-detail";
+        this.scrollToTop();
+      } catch {
         this.restaurantsError = "No encontré ese restaurante.";
-        return;
       }
-
-      this.currentRestaurant = await this.hydrateRestaurantItem(data);
-      this.view = "restaurants-detail";
-      this.scrollToTop();
     },
     async goList() {
       await this.loadPosts();
@@ -1008,6 +838,8 @@ export default {
       this.likesEditor.imageFile = null;
       this.likesEditor.imagePreview = "";
       this.likesEditor.imageUrl = "";
+      this.likesEditor.imagePath = "";
+      this.likesEditor.externalUrl = "";
       this.likesEditor.isObjectUrl = false;
     },
     removeMedia(index) {
@@ -1077,6 +909,8 @@ export default {
         imageFile: null,
         imagePreview: this.currentLike.image_url || "",
         imageUrl: this.currentLike.image_url || "",
+        imagePath: this.currentLike.image_path || "",
+        externalUrl: this.currentLike.external_image_url || "",
         isObjectUrl: false,
       };
       this.$nextTick(() => this.setEditorContent("likes", this.likesEditor.description));
@@ -1085,8 +919,9 @@ export default {
       if (!this.currentLike) return;
       const ok = confirm("¿Seguro que quieres borrar este gusto?");
       if (!ok) return;
-      const { error } = await supabaseClient.from("likes").delete().eq("id", this.currentLike.id);
-      if (error) {
+      try {
+        await backend.deleteLike(this.currentLike.id);
+      } catch (error) {
         alert(error.message);
         return;
       }
@@ -1103,54 +938,15 @@ export default {
         const descriptionText = this.plainTextInline(description);
         if (!title || !descriptionText) return;
 
-        let imageUrl = this.likesEditor.imageUrl || "";
-        let imagePath = this.toStoragePath(imageUrl);
-
-        if (this.likesEditor.imageFile) {
-          const ext = this.likesEditor.imageFile.name.split(".").pop();
-          const path = `likes/${crypto.randomUUID()}.${ext}`;
-          const { data, error } = await supabaseClient.storage
-            .from(MEDIA_BUCKET)
-            .upload(path, this.likesEditor.imageFile, { upsert: true });
-
-          if (error) {
-            alert(error.message);
-            return;
-          }
-
-          imagePath = data.path;
-          const signed = await this.signMediaPath(data.path);
-          imageUrl = signed || "";
-        }
-
-        if (this.likesEditor.id) {
-          const { error } = await supabaseClient
-            .from("likes")
-            .update({
-              title,
-              description,
-              image_url: imagePath || imageUrl || null,
-              person: this.likesOwner,
-            })
-            .eq("id", this.likesEditor.id);
-
-          if (error) {
-            alert(error.message);
-            return;
-          }
-        } else {
-          const { error } = await supabaseClient.from("likes").insert({
-            title,
-            description,
-            image_url: imagePath || imageUrl || null,
-            person: this.likesOwner,
-          });
-
-          if (error) {
-            alert(error.message);
-            return;
-          }
-        }
+        await backend.saveLike({
+          id: this.likesEditor.id || null,
+          title,
+          description,
+          personKey: this.likesOwner,
+          imageFile: this.likesEditor.imageFile,
+          keepImage: Boolean(this.likesEditor.imagePath),
+          externalUrl: this.likesEditor.externalUrl || "",
+        });
 
         this.likesEditor = {
           id: "",
@@ -1159,11 +955,15 @@ export default {
           imageFile: null,
           imagePreview: "",
           imageUrl: "",
+          imagePath: "",
+          externalUrl: "",
           isObjectUrl: false,
         };
         this.likesEditorOpen = false;
         this.clearCache(this.cacheKey("likes"));
         await this.loadLikes();
+      } catch (error) {
+        alert(error.message);
       } finally {
         this.isSavingLike = false;
       }
@@ -1181,89 +981,15 @@ export default {
 
         if (!name || !descriptionText) return;
 
-        let restaurantId = this.currentRestaurant?.id || this.restaurantEditor.id;
-
-        if (!restaurantId) {
-          const { data, error } = await supabaseClient
-            .from("restaurants")
-            .insert({
-              name,
-              place: place || null,
-              description,
-              score,
-              visit_date: visitDate,
-            })
-            .select("id")
-            .single();
-
-          if (error) {
-            alert(error.message);
-            return;
-          }
-
-          restaurantId = data.id;
-        } else {
-          const { error } = await supabaseClient
-            .from("restaurants")
-            .update({
-              name,
-              place: place || null,
-              description,
-              score,
-              visit_date: visitDate,
-              updated_at: new Date().toISOString(),
-            })
-            .eq("id", restaurantId);
-
-          if (error) {
-            alert(error.message);
-            return;
-          }
-        }
-
-        const uploadedPhotos = [];
-
-        for (const item of this.pendingRestaurantPhotos) {
-          if (!item.file) {
-            const path = this.toStoragePath(item.path || "") || this.toStoragePath(item.url || "");
-            const next = { ...item };
-            if (path) next.path = path;
-            if (path) next.url = "";
-            uploadedPhotos.push(next);
-            continue;
-          }
-
-          const ext = item.file.name.split(".").pop();
-          const path = `restaurants/${restaurantId}/${crypto.randomUUID()}.${ext}`;
-          const { data, error } = await supabaseClient.storage
-            .from(MEDIA_BUCKET)
-            .upload(path, item.file, { upsert: true });
-
-          if (error) {
-            alert(error.message);
-            return;
-          }
-
-          uploadedPhotos.push({
-            type: "image",
-            url: "",
-            path: data.path,
-            caption: item.caption || "",
-          });
-        }
-
-        const { error: mediaError } = await supabaseClient
-          .from("restaurants")
-          .update({
-            photos: uploadedPhotos,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", restaurantId);
-
-        if (mediaError) {
-          alert(mediaError.message);
-          return;
-        }
+        const saved = await backend.saveRestaurant({
+          id: this.currentRestaurant?.id || this.restaurantEditor.id || null,
+          name,
+          place,
+          description,
+          score,
+          visitDate,
+          pendingPhotos: this.pendingRestaurantPhotos,
+        });
 
         this.restaurantEditor = {
           id: "",
@@ -1276,7 +1002,9 @@ export default {
         this.pendingRestaurantPhotos = [];
         this.clearCache(this.cacheKey("restaurants"));
         await this.loadRestaurants();
-        await this.openRestaurant(restaurantId);
+        await this.openRestaurant(saved.id);
+      } catch (error) {
+        alert(error.message);
       } finally {
         this.isSavingRestaurant = false;
       }
@@ -1290,87 +1018,19 @@ export default {
         const bodyText = this.plainTextInline(body);
         if (!title || !bodyText) return;
 
-        let postId = this.currentPost?.id;
-
-        if (!postId) {
-          const { data, error } = await supabaseClient
-            .from("posts")
-            .insert({
-              title,
-              body,
-              status: this.editor.status || "published",
-              owner: this.currentUserId || null,
-            })
-            .select("id")
-            .single();
-
-          if (error) {
-            alert(error.message);
-            return;
-          }
-
-          postId = data.id;
-        } else {
-          const { error } = await supabaseClient
-            .from("posts")
-            .update({
-              title,
-              body,
-              status: this.editor.status || "published",
-              updated_at: new Date().toISOString(),
-            })
-            .eq("id", postId);
-
-          if (error) {
-            alert(error.message);
-            return;
-          }
-        }
-
-        const uploadedMedia = [];
-
-        for (const item of this.pendingMedia) {
-          if (!item.file) {
-            const path = this.toStoragePath(item.path || "") || this.toStoragePath(item.url || "");
-            const next = { ...item };
-            if (path) next.path = path;
-            if (path) next.url = "";
-            uploadedMedia.push(next);
-            continue;
-          }
-
-          const ext = item.file.name.split(".").pop();
-          const path = `${postId}/${crypto.randomUUID()}.${ext}`;
-          const { data, error } = await supabaseClient.storage
-            .from(MEDIA_BUCKET)
-            .upload(path, item.file, { upsert: true });
-
-          if (error) {
-            alert(error.message);
-            return;
-          }
-
-          uploadedMedia.push({
-            type: item.type,
-            url: "",
-            path: data.path,
-            caption: item.caption || "",
-          });
-        }
-
-        const { error: mediaError } = await supabaseClient
-          .from("posts")
-          .update({ media: uploadedMedia, updated_at: new Date().toISOString() })
-          .eq("id", postId);
-
-        if (mediaError) {
-          alert(mediaError.message);
-          return;
-        }
+        const saved = await backend.savePost({
+          id: this.currentPost?.id || null,
+          title,
+          body,
+          status: this.editor.status || "published",
+          pendingMedia: this.pendingMedia,
+        });
 
         await this.loadPosts();
-        await this.openPost(postId);
+        await this.openPost(saved.id);
         this.clearCache(this.cacheKey("posts"));
+      } catch (error) {
+        alert(error.message);
       } finally {
         this.isSavingPost = false;
       }
@@ -1387,8 +1047,9 @@ export default {
       if (!this.currentPost) return;
       const ok = confirm("¿Seguro que quieres borrar este post?");
       if (!ok) return;
-      const { error } = await supabaseClient.from("posts").delete().eq("id", this.currentPost.id);
-      if (error) {
+      try {
+        await backend.deletePost(this.currentPost.id);
+      } catch (error) {
         alert(error.message);
         return;
       }
@@ -1399,11 +1060,9 @@ export default {
     },
     async publishCurrentPost() {
       if (!this.currentPost) return;
-      const { error } = await supabaseClient
-        .from("posts")
-        .update({ status: "published", updated_at: new Date().toISOString() })
-        .eq("id", this.currentPost.id);
-      if (error) {
+      try {
+        await backend.publishPost(this.currentPost.id);
+      } catch (error) {
         alert(error.message);
         return;
       }
@@ -1415,8 +1074,9 @@ export default {
       if (!this.currentRestaurant) return;
       const ok = confirm("¿Seguro que quieres borrar este restaurante?");
       if (!ok) return;
-      const { error } = await supabaseClient.from("restaurants").delete().eq("id", this.currentRestaurant.id);
-      if (error) {
+      try {
+        await backend.deleteRestaurant(this.currentRestaurant.id);
+      } catch (error) {
         alert(error.message);
         return;
       }

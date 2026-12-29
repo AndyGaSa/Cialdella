@@ -1,7 +1,7 @@
 {
   "name": "cialdella",
   "private": true,
-  "description": "Blog estático con Vue, Supabase y Vite",
+  "description": "Blog estático con Vue, PocketBase y Vite",
   "scripts": {
     "dev": "vite --open /source.html",
     "build": "vite build",
@@ -19,8 +19,8 @@
     "vite": "8.4.6"
   },
   "dependencies": {
-    "vue": "3.5.48",
-    "@supabase/supabase-js": "2.121.0"
+    "pocketbase": "0.30.0",
+    "vue": "3.5.48"
   },
   "type": "module"
 }
