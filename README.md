@@ -4,7 +4,7 @@ Cute minimal blog with Supabase backend.
 
 ## Publish on GitHub Pages
 
-Set Pages to GitHub Actions. The Pages workflow builds and tests pull requests. A push to main publishes only the compiled `_site` directory, including `public/CNAME` and the images under `public/assets`. The client still uses the same Supabase project.
+Set Pages to GitHub Actions. The Pages workflow builds and tests pull requests. A push to main publishes only the compiled `_site` directory, including `CNAME` and the images under `public/assets`. The client still uses the same Supabase project.
 
 ## Supabase setup (once)
 Run these in the Supabase SQL editor:

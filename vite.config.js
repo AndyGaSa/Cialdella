@@ -1,13 +1,15 @@
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, copyFileSync } from "node:fs";
 export default defineConfig({
+  base: "./",
   plugins: [
     vue({ template: { transformAssetUrls: false } }),
     {
       name: "verify-pages",
       apply: "build",
       writeBundle() {
+        copyFileSync("CNAME", "_site/CNAME");
         if (readFileSync("_site/CNAME", "utf8").trim() !== "fcialdella.blog")
           throw new Error("Missing Pages domain");
         const html = readFileSync("_site/index.html", "utf8");
