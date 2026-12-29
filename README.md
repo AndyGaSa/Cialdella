@@ -4,7 +4,7 @@ Cute minimal blog with Supabase backend.
 
 ## Publish on GitHub Pages
 
-Set Pages to GitHub Actions. The Pages workflow builds and tests pull requests. A push to main publishes only the compiled `_site` directory, including `CNAME` and the images under `public/assets`. The client still uses the same Supabase project.
+GitHub Pages is currently configured to serve the root of main. Keep CNAME at the root. Edit source.html, App.vue, app.js and styles.css, then run `bun run snapshot` and commit the generated index.html and assets/source-* files with your changes. The workflow verifies an identical Vite build before publishing _site. This keeps both publication paths consistent.
 
 ## Supabase setup (once)
 Run these in the Supabase SQL editor:

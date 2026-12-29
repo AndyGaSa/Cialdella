@@ -1,25 +1,35 @@
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
-import { readFileSync, existsSync, copyFileSync } from "node:fs";
+import { readFileSync, readdirSync, copyFileSync, renameSync } from "node:fs";
+
 export default defineConfig({
   base: "./",
+  publicDir: false,
   plugins: [
     vue({ template: { transformAssetUrls: false } }),
     {
-      name: "verify-pages",
+      name: "pages",
       apply: "build",
       writeBundle() {
+        renameSync("_site/source.html", "_site/index.html");
         copyFileSync("CNAME", "_site/CNAME");
-        if (readFileSync("_site/CNAME", "utf8").trim() !== "fcialdella.blog")
-          throw new Error("Missing Pages domain");
+        for (const file of readdirSync("assets").filter((file) => /\.(png|jpe?g)$/.test(file)))
+          copyFileSync("assets/" + file, "_site/assets/" + file);
         const html = readFileSync("_site/index.html", "utf8");
-        if (!html.includes("/assets/index-") || html.includes("vue.global.prod.js"))
-          throw new Error("Expected compiled frontend");
-        for (const match of readFileSync("App.vue", "utf8").matchAll(/src="(assets\/[^"]+)"/g)) {
-          if (!existsSync("_site/" + match[1])) throw new Error("Missing image " + match[1]);
-        }
+        if (!html.includes("/assets/source-") || html.includes("vue.global.prod.js"))
+          throw new Error("Missing compiled frontend");
       },
     },
   ],
-  build: { outDir: "_site", target: "safari16" },
+  build: {
+    outDir: "_site",
+    target: "safari16",
+    rolldownOptions: {
+      input: "source.html",
+      output: {
+        assetFileNames: (asset) =>
+          /\.(png|jpe?g)$/.test(asset.names[0]) ? "assets/[name][extname]" : "assets/[name]-[hash][extname]",
+      },
+    },
+  },
 });

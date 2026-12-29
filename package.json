@@ -3,13 +3,14 @@
   "private": true,
   "description": "Blog estático con Vue, Supabase y Vite",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --open /source.html",
     "build": "vite build",
     "test": "bun test",
     "lint": "oxlint --deny-warnings *.js",
     "fmt": "oxfmt \"*.js\" \"*.css\"",
     "fmt:check": "bun run fmt --check",
-    "check": "bun run lint && bun run fmt:check && bun test && bun run build"
+    "check": "bun run lint && bun run fmt:check && bun test && bun run build && node pages.js",
+    "snapshot": "bun run build && node pages.js --write"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.1.2",
