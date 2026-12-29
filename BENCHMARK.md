@@ -50,3 +50,24 @@ Rows give pair number (0 is warmup), variant (0 is original) and two triples of 
 median [1115, 4, 158024, 414, 4, 158024]
 median [520, 2, 115631, 195, 2, 115631]
 ```
+
+
+## PocketBase authenticated startup (2026-12-29)
+
+Compared with `611dd1a`. Five pairs in Chromium at 390 × 844 using the committed Pages snapshots, 71 synthetic posts and an intercepted PocketBase API with 300 ms of simulated response latency per request. No production credentials, network queries or actual content are used. The marker is the first visible post title after a cold navigation with a valid stored session.
+
+| Metric | Before | Optimized |
+|---|---:|---:|
+| Median first visible post | 1,483 ms | 815 ms |
+| API calls on startup | 7 | 2 |
+| Protected file token calls on startup | 3 | 0 |
+
+Raw paired milliseconds: 1563/815, 1483/784, 1272/656, 1660/950, 1397/834. The median improves by 45%; this is a controlled comparison, not live-site latency. The optimized route verifies the session and requests the projected posts index concurrently. Media tokens, likes and restaurants are loaded only when needed. The real API still enforces the same collection rules.
+
+Reproduce with Python Playwright, a Chromium installation, and local directories containing each committed static snapshot:
+
+```sh
+python tools/benchmark_initial_load.py /path/to/before /path/to/after --chromium /path/to/chromium
+```
+
+Omit `--chromium` to use Playwright's installed Chromium. `--latency` accepts seconds per API request and `--pairs` controls repetitions.

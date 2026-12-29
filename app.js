@@ -3,7 +3,12 @@ import { backend, POCKETBASE_URL, parseResetToken } from "./backend.js";
 // Cache entries hold protected-file URLs with a short-lived file token, so
 // namespace them by backend host and version: after a backend move, entries
 // minted by the previous backend are never served.
-const CACHE_PREFIX = `cialdella:v3:${new URL(POCKETBASE_URL).host}:`;
+const CACHE_PREFIX = `cialdella:v4:${new URL(POCKETBASE_URL).host}:`;
+const DATE_FORMATTER = new Intl.DateTimeFormat("es-ES", {
+  day: "2-digit",
+  month: "long",
+  year: "numeric",
+});
 const LEGACY_CACHE_KEYS = ["cialdella_posts", "cialdella_likes", "cialdella_restaurants"];
 const GATE_EMAILS = {
   fiona: "andybdn@hotmail.es",
@@ -14,6 +19,7 @@ export default {
   data() {
     return {
       gateUnlocked: false,
+      isRestoringSession: false,
       gateInput: "",
       gateError: "",
       gateMessage: "",
@@ -33,6 +39,10 @@ export default {
       gateUser: "fiona",
       gateFloatItems: [],
       hasInitialized: false,
+      initialPosts: null,
+      postsRequest: 0,
+      likesRequest: 0,
+      restaurantsRequest: 0,
       isMobile: window.matchMedia("(max-width: 960px)").matches,
       posts: [],
       likes: [],
@@ -111,9 +121,10 @@ export default {
     if (appRoot) {
       appRoot.classList.add("vue-ready");
     }
-    this.buildGateFloats();
     this.purgeStaleCaches();
-    const knownPerson = backend.currentUser()?.person_key;
+    const knownUser = backend.currentUser();
+    const knownPerson = knownUser?.person_key;
+    if (!knownUser) this.buildGateFloats();
     if (knownPerson === "andy" || knownPerson === "fiona") {
       this.gateUser = knownPerson;
     }
@@ -122,15 +133,22 @@ export default {
     // so also listen for it (fresh-page load is handled above).
     window.addEventListener("hashchange", this.startRecoveryFromUrl);
     if (!this.recoveryMode) {
-      backend.session().then((record) => {
-        if (record) {
+      this.isRestoringSession = Boolean(knownUser);
+      backend.initialSession().then(({ record, posts }) => {
+        this.isRestoringSession = false;
+        if (record && !this.recoveryMode && !this.gateUnlocked) {
+          this.initialPosts = posts;
           this.currentUserId = record.id || "";
           if (record.person_key === "andy" || record.person_key === "fiona") {
             this.gateUser = record.person_key;
           }
           this.gateUnlocked = true;
+        } else if (!this.gateUnlocked && !this.gateFloatItems.length) {
+          this.buildGateFloats();
         }
       });
+    } else if (knownUser) {
+      this.buildGateFloats();
     }
   },
   watch: {
@@ -235,9 +253,9 @@ export default {
       this.setLikesTheme();
       this.setLikesEmojis();
       this.loadCachedData();
-      this.loadPosts();
-      this.loadLikes();
-      this.loadRestaurants();
+      const pending = this.initialPosts;
+      this.initialPosts = null;
+      this.loadPosts(pending);
     },
     storageAvailable() {
       try {
@@ -281,7 +299,7 @@ export default {
       }
     },
     cacheKey(name) {
-      return `${CACHE_PREFIX}${name}`;
+      return `${CACHE_PREFIX}${this.currentUserId || "anonymous"}:${name}`;
     },
     // Drop pre-namespace and previous-backend entries, without touching
     // other apps' keys or the PocketBase auth session (pocketbase_auth).
@@ -294,7 +312,8 @@ export default {
           if (!key) continue;
           if (LEGACY_CACHE_KEYS.includes(key)) stale.push(key);
           else if (key.startsWith("cialdella:v2:")) stale.push(key);
-          else if (key.startsWith("cialdella:v3:") && !key.startsWith(CACHE_PREFIX)) stale.push(key);
+          else if (key.startsWith("cialdella:v3:")) stale.push(key);
+          else if (key.startsWith("cialdella:v4:") && !key.startsWith(CACHE_PREFIX)) stale.push(key);
         }
         stale.forEach((key) => localStorage.removeItem(key));
       } catch {
@@ -532,6 +551,7 @@ export default {
       window.scrollTo({ top: 0, left: 0, behavior: "auto" });
     },
     async submitGate() {
+      if (this.isRestoringSession) return;
       const trimmed = this.gateInput.trim();
       if (!trimmed) return;
       this.gateError = "";
@@ -583,12 +603,7 @@ export default {
     },
     friendlyDate(dateString) {
       if (!dateString) return "";
-      const formatter = new Intl.DateTimeFormat("es-ES", {
-        day: "2-digit",
-        month: "long",
-        year: "numeric",
-      });
-      return formatter.format(new Date(dateString));
+      return DATE_FORMATTER.format(new Date(dateString));
     },
     setLikesTheme() {
       const palette = [
@@ -642,45 +657,63 @@ export default {
       if (!item?.caption) return false;
       return !this.isFileName(item.caption);
     },
-    async loadPosts() {
+    async loadPosts(pending = null) {
       this.lightbox = { open: false, url: "" };
+      this.errorMsg = "";
       this.isLoading = true;
+      const userId = this.currentUserId;
+      const request = ++this.postsRequest;
       try {
-        this.posts = await backend.listPosts();
+        const result = pending ? await pending : { items: await backend.listPosts() };
+        if (result.error) throw result.error;
+        if (!this.gateUnlocked || this.currentUserId !== userId || request !== this.postsRequest) return;
+        this.posts = result.items;
         this.writeCache(this.cacheKey("posts"), this.posts);
-        this.view = "list";
       } catch (error) {
-        this.errorMsg = `No pude cargar los posts. ${error.message}`;
+        if (request === this.postsRequest) this.errorMsg = `No pude cargar los posts. ${error.message}`;
       } finally {
-        this.isLoading = false;
+        if (request === this.postsRequest) this.isLoading = false;
       }
     },
     async loadLikes(owner = this.likesOwner) {
+      const cachedLikes = this.readCache(this.cacheKey("likes")) || {};
+      if (this.likesOwner !== owner) this.likes = cachedLikes[owner] || [];
       this.likesOwner = owner;
       this.currentLike = null;
+      this.likesError = "";
       this.isLikesLoading = true;
+      const userId = this.currentUserId;
+      const request = ++this.likesRequest;
       try {
-        this.likes = await backend.listLikes(owner);
-        const cachedLikes = this.readCache(this.cacheKey("likes")) || {};
-        cachedLikes[owner] = this.likes;
-        this.writeCache(this.cacheKey("likes"), cachedLikes);
+        const items = await backend.listLikes(owner);
+        if (!this.gateUnlocked || this.currentUserId !== userId || request !== this.likesRequest) return;
+        this.likes = items;
+        const latestCache = this.readCache(this.cacheKey("likes")) || {};
+        latestCache[owner] = items;
+        this.writeCache(this.cacheKey("likes"), latestCache);
       } catch (error) {
-        this.likesError = `No pude cargar los gustos. ${error.message}`;
+        if (request === this.likesRequest) this.likesError = `No pude cargar los gustos. ${error.message}`;
       } finally {
-        this.isLikesLoading = false;
+        if (request === this.likesRequest) this.isLikesLoading = false;
       }
     },
     async loadRestaurants() {
       this.currentRestaurant = null;
       this.isRestaurantsLoading = true;
       this.restaurantsError = "";
+      const userId = this.currentUserId;
+      const request = ++this.restaurantsRequest;
       try {
-        this.restaurants = await backend.listRestaurants();
-        this.writeCache(this.cacheKey("restaurants"), this.restaurants);
+        const items = await backend.listRestaurants();
+        if (!this.gateUnlocked || this.currentUserId !== userId || request !== this.restaurantsRequest)
+          return;
+        this.restaurants = items;
+        this.writeCache(this.cacheKey("restaurants"), items);
       } catch (error) {
-        this.restaurantsError = `No pude cargar los restaurantes. ${error.message}`;
+        if (request === this.restaurantsRequest)
+          this.restaurantsError = `No pude cargar los restaurantes. ${error.message}`;
       } finally {
-        this.isRestaurantsLoading = false;
+        if (request === this.restaurantsRequest) this.isRestaurantsLoading = false;
       }
     },
     async openPost(id) {
@@ -703,17 +736,18 @@ export default {
       }
     },
     async goList() {
-      await this.loadPosts();
       this.view = "list";
+      await this.loadPosts();
     },
     async goLikesList(owner = this.likesOwner) {
-      await this.loadLikes(owner);
+      const person = owner === "andy" || owner === "fiona" ? owner : this.likesOwner;
       this.likesEditorOpen = false;
       this.view = "likes";
+      await this.loadLikes(person);
     },
     async goRestaurantsList() {
-      await this.loadRestaurants();
       this.view = "restaurants";
+      await this.loadRestaurants();
     },
     async setLikesOwner(owner) {
       if (this.likesOwner === owner) return;
@@ -1068,6 +1102,7 @@ export default {
       }
       await this.openPost(this.currentPost.id);
       this.clearCache(this.cacheKey("posts"));
+      this.view = "list";
       await this.loadPosts();
     },
     async deleteRestaurant() {

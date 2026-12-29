@@ -37,8 +37,8 @@ them implicitly): `created` on-create, `updated` on-create + on-update.
 
 Auth options: password auth enabled with identity field `email` only;
 OAuth2, OTP and MFA disabled; `authRule = verified = true`;
-`manageRule = null` (locked). Token durations: auth 30 days (refreshed on
-every load), password-reset 1 hour, file token 1 hour. The default
+`manageRule = null` (locked). Token durations: auth 30 days (validated and refreshed on
+every return visit), password-reset 1 hour, file token 1 hour. The default
 `users` create rule is public sign-up — it **must** be locked (below),
 otherwise anyone could register and pass every "authenticated" rule.
 
@@ -135,8 +135,8 @@ Notes:
   exposed; only `id`, `person_key`, `name`, `legacy_id`, `verified`.
 - Protected files are served only when the request carries a file token
   **and** satisfies the collection view rule, so file privacy follows the
-  table above. The frontend fetches one file token per load batch
-  (`pb.files.getToken()`) and builds URLs with `pb.files.getURL(...)`.
+  table above. The frontend shares an in-memory file token per authenticated user for up to five minutes
+  (`pb.files.getToken()`) and builds URLs with `pb.files.getURL(...)` only for views that use media.
 - The superuser (PocketBase admin) bypasses all rules; it is a separate
   account, never used by the frontend, and the admin UI (`/_/`) must not
   be exposed publicly (Tailscale/Authelia or blocked at Caddy; only
@@ -211,7 +211,9 @@ clean; rehearse it and verify list ordering matches the old site.
 
 ## Frontend behaviour notes
 
-- Lists use `getFullList` with server sort (`-created`;
+- The post index requests only its text and date fields and does not request a file token.
+  Returning sessions refresh authentication and prefetch the post index concurrently; the index is not rendered until the session check returns. Likes and restaurants are fetched on navigation.
+  Lists use `getFullList` with server sort (`-created`;
   restaurants `-visit_date,-created` plus a client-side pass so undated
   restaurants sort last). Likes filter server-side with
   `pb.filter("person.person_key = {:person}", …)` and `expand: "person"`.
@@ -223,8 +225,8 @@ clean; rehearse it and verify list ordering matches the old site.
   part transactional later; file uploads still would not be.
 - Deleting a record deletes its files. Removing a photo from the editor
   deletes that file on save (previously the Storage object was orphaned).
-- The `localStorage` cache moved to `cialdella:v3:<backend-host>:…`
-  (5-minute TTL, same as before); Supabase-era `v2` entries and legacy
+- The `localStorage` cache moved to `cialdella:v4:<backend-host>:<user-id>:…`
+  (5-minute TTL, same as before); Supabase-era `v2`, unscoped `v3` entries and legacy
   keys are purged on load, the PocketBase session key is preserved.
   Cached URLs carry a file token valid for 1 hour, comfortably above the
   cache TTL.

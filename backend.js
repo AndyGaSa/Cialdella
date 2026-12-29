@@ -124,15 +124,70 @@ export function sortRestaurants(items) {
 export function createBackend(pb) {
   let peoplePromise = null;
 
+  let fileTokenState = null;
+
+  function resetAuthCaches() {
+    peoplePromise = null;
+    fileTokenState = null;
+  }
+
   async function fileToken() {
-    if (!pb.authStore.isValid) return "";
-    try {
-      // One short-lived token per load batch; it authorises every protected
-      // file URL built from that batch (collection view rule still applies).
-      return await pb.files.getToken();
-    } catch {
-      return "";
+    const userId = pb.authStore.record?.id;
+    if (!pb.authStore.isValid || !userId) return "";
+    if (fileTokenState?.userId === userId && fileTokenState.expiresAt > Date.now()) {
+      return fileTokenState.promise;
     }
+    const state = { userId, expiresAt: Infinity, promise: null };
+    state.promise = Promise.resolve()
+      .then(() => pb.files.getToken())
+      .then((token) => {
+        state.expiresAt = Date.now() + 5 * 60 * 1000;
+        return pb.authStore.isValid && pb.authStore.record?.id === userId ? token : "";
+      })
+      .catch(() => {
+        if (fileTokenState === state) fileTokenState = null;
+        return "";
+      });
+    fileTokenState = state;
+    return state.promise;
+  }
+
+  async function refreshSession() {
+    if (!pb.authStore.isValid) return null;
+    try {
+      const { record } = await pb.collection("users").authRefresh();
+      return record;
+    } catch (error) {
+      if (error?.status === 401 || error?.status === 403) {
+        pb.authStore.clear();
+        resetAuthCaches();
+        return null;
+      }
+      return pb.authStore.record || null;
+    }
+  }
+
+  async function listPosts() {
+    try {
+      const records = await pb.collection("posts").getFullList({
+        sort: "-created",
+        fields: "id,title,body,status,owner,created,updated",
+      });
+      return records.map((record) => mapPost(pb, record, ""));
+    } catch (error) {
+      throw asError(error);
+    }
+  }
+
+  async function initialSession() {
+    const userId = pb.authStore.record?.id;
+    if (!pb.authStore.isValid || !userId) return { record: null, posts: null };
+    const posts = listPosts().then(
+      (items) => ({ items }),
+      (error) => ({ error }),
+    );
+    const record = await refreshSession();
+    return { record, posts: record?.id === userId ? posts : null };
   }
 
   async function listPeople() {
@@ -224,27 +279,13 @@ export function createBackend(pb) {
       return pb.authStore.record || null;
     },
 
-    // Returns the refreshed auth record, or null when there is no usable
-    // session. A network failure keeps the locally stored session (the data
-    // loads will surface the connectivity error); a 401/403 clears it.
-    async session() {
-      if (!pb.authStore.isValid) return null;
-      try {
-        const { record } = await pb.collection("users").authRefresh();
-        return record;
-      } catch (error) {
-        if (error?.status === 401 || error?.status === 403) {
-          pb.authStore.clear();
-          return null;
-        }
-        return pb.authStore.record || null;
-      }
-    },
+    session: refreshSession,
+    initialSession,
 
     async signIn(email, password) {
       try {
         const { record } = await pb.collection("users").authWithPassword(email, password);
-        peoplePromise = null;
+        resetAuthCaches();
         return record;
       } catch (error) {
         throw asError(error);
@@ -269,17 +310,7 @@ export function createBackend(pb) {
       }
     },
 
-    async listPosts() {
-      try {
-        const [records, token] = await Promise.all([
-          pb.collection("posts").getFullList({ sort: "-created" }),
-          fileToken(),
-        ]);
-        return records.map((record) => mapPost(pb, record, token));
-      } catch (error) {
-        throw asError(error);
-      }
-    },
+    listPosts,
 
     async getPost(id) {
       try {

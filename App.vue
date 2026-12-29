@@ -15,7 +15,7 @@
       <p class="gate-sub">ERES {{ gateUser === 'andy' ? 'ANDY' : 'FIONA' }} VERDAD? QUIEN ERES? CONTRASEÑA?!!</p>
       <form class="gate-form" @submit.prevent="submitGate">
         <input v-model="gateInput" type="password" placeholder="ejem si, codigo?" required @input="gateError = ''" />
-        <button class="primary" type="submit">entrar</button>
+        <button class="primary" type="submit" :disabled="isRestoringSession">entrar</button>
       </form>
       <button class="gate-switch" type="button" @click="gateUser = gateUser === 'andy' ? 'fiona' : 'andy'">
         {{ gateUser === 'andy' ? 'Eres Fiona?' : 'Eres Andy?' }}
@@ -182,7 +182,7 @@
         </header>
 
         <section v-if="view === 'list'" class="post-grid">
-          <article v-if="isLoading" v-for="n in 6" :key="`skeleton-${n}`" class="post-card skeleton-card">
+          <article v-if="isLoading && !posts.length" v-for="n in 6" :key="`skeleton-${n}`" class="post-card skeleton-card">
             <div class="skeleton-line short"></div>
             <div class="skeleton-line title"></div>
             <div class="skeleton-line"></div>
@@ -300,12 +300,12 @@
             </div>
           </header>
           <div class="likes-grid" v-if="!likesEditorOpen">
-            <div v-if="isLikesLoading" class="likes-skeleton">
+            <div v-if="isLikesLoading && !likes.length" class="likes-skeleton">
               <div class="skeleton-line short"></div>
               <div class="skeleton-line title"></div>
               <div class="skeleton-line"></div>
             </div>
-            <div v-else-if="!likes.length" class="likes-empty">
+            <div v-else-if="!isLikesLoading && !likes.length" class="likes-empty">
               <p class="muted">todavía no hay gustos. agrega el primero 🤍</p>
             </div>
             <article v-for="item in likes" :key="item.id" class="likes-item" @click="openLike(item)">

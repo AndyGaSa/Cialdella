@@ -73,12 +73,16 @@ test("Invalid password recovery requests do not start a network operation", asyn
   expect(state.isSendingReset).toBeFalsy();
 });
 test("Cache is namespaced by backend and previous-backend entries are purged", () => {
-  expect(methods.cacheKey("posts")).toStartWith("cialdella:v3:");
+  expect(methods.cacheKey("posts")).toStartWith("cialdella:v4:");
   expect(methods.cacheKey("posts")).toEndWith(":posts");
+  expect(methods.cacheKey.call({ currentUserId: "andy" }, "posts")).not.toBe(
+    methods.cacheKey.call({ currentUserId: "fiona" }, "posts"),
+  );
   const storage = new Map([
     ["cialdella_posts", "legacy"],
     ["cialdella:v2:cialdella-api.andygarcia.dev:posts", "supabase-era"],
     ["cialdella:v3:old.example:posts", "other-backend"],
+    ["cialdella:v3:cialdella-api.andygarcia.dev:posts", "old-unscoped"],
     [methods.cacheKey("posts"), "current"],
     ["pocketbase_auth", "session"],
     ["unrelated", "keep"],
@@ -133,4 +137,47 @@ test("Recovery passwords must be at least 8 characters and match", async () => {
   };
   await methods.submitRecoveryPassword.call(mismatch);
   expect(mismatch.recoveryError).toContain("no coinciden");
+});
+
+test("Initial app load requests posts only and reuses a prefetched result", () => {
+  const pending = Promise.resolve({ items: [] });
+  const calls = [];
+  globalThis.window = {
+    matchMedia: () => ({ addEventListener() {} }),
+    addEventListener() {},
+  };
+  const state = {
+    initialPosts: pending,
+    setLikesTheme() {},
+    setLikesEmojis() {},
+    loadCachedData() {},
+    loadPosts(value) {
+      calls.push(value);
+    },
+    loadLikes() {
+      throw new Error("Likes should load on navigation");
+    },
+    loadRestaurants() {
+      throw new Error("Restaurants should load on navigation");
+    },
+  };
+  methods.initializeApp.call(state);
+  expect(calls).toEqual([pending]);
+  expect(state.initialPosts).toBeNull();
+});
+
+test("Likes and restaurant screens open before their data requests resolve", async () => {
+  const state = {
+    likesOwner: "fiona",
+    view: "list",
+    async loadLikes(person) {
+      expect(this.view).toBe("likes");
+      expect(person).toBe("fiona");
+    },
+    async loadRestaurants() {
+      expect(this.view).toBe("restaurants");
+    },
+  };
+  await methods.goLikesList.call(state, { type: "click" });
+  await methods.goRestaurantsList.call(state);
 });

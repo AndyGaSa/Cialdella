@@ -362,3 +362,45 @@ test("Auth operations delegate to the users collection", async () => {
   ]);
   expect(pb.calls[2].slice(1)).toEqual(["token123", "new-password", "new-password"]);
 });
+
+test("The post index is projected and never requests a protected file token", async () => {
+  const pb = fakePocketBase({ posts: [{ id: "post1", title: "hello", body: "text" }] });
+  const backend = createBackend(pb);
+  const posts = await backend.listPosts();
+  expect(posts[0].title).toBe("hello");
+  expect(pb.calls).toEqual([
+    ["posts.getFullList", { sort: "-created", fields: "id,title,body,status,owner,created,updated" }],
+  ]);
+});
+
+test("Returning users load the posts index and refresh authentication in parallel", async () => {
+  const pb = fakePocketBase({ posts: [{ id: "post1", title: "hello" }] });
+  const backend = createBackend(pb);
+  const pending = backend.initialSession();
+  expect(pb.calls.map(([name]) => name)).toEqual(["posts.getFullList", "users.authRefresh"]);
+  const result = await pending;
+  expect(result.record.id).toBe(pb.authStore.record.id);
+  expect((await result.posts).items[0].title).toBe("hello");
+});
+
+test("A rejected session must not expose prefetched posts", async () => {
+  const pb = fakePocketBase({ posts: [{ id: "post1", title: "private" }] });
+  pb.refreshError = Object.assign(new Error("unauthorized"), { status: 401 });
+  const backend = createBackend(pb);
+  expect(await backend.initialSession()).toEqual({ record: null, posts: null });
+  expect(pb.authStore.isValid).toBe(false);
+  pb.calls.length = 0;
+  expect(await backend.initialSession()).toEqual({ record: null, posts: null });
+  expect(pb.calls).toHaveLength(0);
+});
+
+test("Concurrent protected media loads share a short-lived token for the same user", async () => {
+  const pb = fakePocketBase({ users });
+  const backend = createBackend(pb);
+  await Promise.all([backend.listLikes("fiona"), backend.listRestaurants()]);
+  await backend.listLikes("andy");
+  expect(pb.calls.filter(([name]) => name === "files.getToken")).toHaveLength(1);
+  pb.authStore.record = users[1];
+  await backend.listLikes("fiona");
+  expect(pb.calls.filter(([name]) => name === "files.getToken")).toHaveLength(2);
+});
