@@ -1,3 +1,4 @@
+import { createClient } from "@supabase/supabase-js";
 const SUPABASE_URL = "https://ejfapcgmmbgdxakzqkfe.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_RCdVm_zuyZQHyeKwLSvwsQ_DWnGCMY2";
 const SIGNED_URL_TTL = 60 * 60 * 24 * 7;
@@ -5,14 +6,10 @@ const GATE_EMAILS = {
   fiona: "andybdn@hotmail.es",
   andy: "iam@andygarcia.dev",
 };
-const hasSupabase = Boolean(window.supabase && window.supabase.createClient);
-const supabaseClient = hasSupabase
-  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-  : null;
+const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const hasSupabase = Boolean(supabaseClient);
 
-const { createApp } = window.Vue;
-
-createApp({
+export default {
   data() {
     return {
       gateUnlocked: false,
@@ -111,14 +108,16 @@ createApp({
     }
     this.buildGateFloats();
     if (hasSupabase && supabaseClient) {
-      this.startRecoveryFromUrl().then(() => supabaseClient.auth.getSession()).then(({ data }) => {
-        if (data?.session) {
-          this.currentUserId = data.session.user?.id || "";
-          if (!this.recoveryMode) {
-            this.gateUnlocked = true;
+      this.startRecoveryFromUrl()
+        .then(() => supabaseClient.auth.getSession())
+        .then(({ data }) => {
+          if (data?.session) {
+            this.currentUserId = data.session.user?.id || "";
+            if (!this.recoveryMode) {
+              this.gateUnlocked = true;
+            }
           }
-        }
-      });
+        });
     }
   },
   watch: {
@@ -135,65 +134,57 @@ createApp({
     window.removeEventListener("keydown", this.handleKeydown);
   },
   methods: {
-    // 🔧 ADD THESE NEW METHODS:
-  
-  toggleForgotPassword() {
-    this.forgotPasswordMode = !this.forgotPasswordMode;
-    if (!this.forgotPasswordMode) {
-      this.forgotPasswordEmail = "";
-      this.forgotPasswordError = "";
-      this.forgotPasswordMessage = "";
-    }
-  },
-  
-  async sendPasswordResetEmail() {
-    if (this.isSendingReset) return;
-    
-    const email = this.forgotPasswordEmail.trim();
-    
-    if (!email) {
-      this.forgotPasswordError = "Pon tu email.";
-      return;
-    }
-    
-    if (!hasSupabase || !supabaseClient) {
-      this.forgotPasswordError = "No hay internet. Intenta más tarde.";
-      return;
-    }
-    
-    this.isSendingReset = true;
-    this.forgotPasswordError = "";
-    this.forgotPasswordMessage = "";
-    
-    try {
-      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}`, // Uses your production domain
-      });
-      
-      if (error) {
-        this.forgotPasswordError = error.message || "No pude enviar el email.";
+    toggleForgotPassword() {
+      this.forgotPasswordMode = !this.forgotPasswordMode;
+      if (!this.forgotPasswordMode) {
+        this.forgotPasswordEmail = "";
+        this.forgotPasswordError = "";
+        this.forgotPasswordMessage = "";
+      }
+    },
+
+    async sendPasswordResetEmail() {
+      if (this.isSendingReset) return;
+
+      const email = this.forgotPasswordEmail.trim();
+
+      if (!email) {
+        this.forgotPasswordError = "Pon tu email.";
         return;
       }
-      
-      this.forgotPasswordMessage = `Email enviado a ${email}. Revisa tu bandeja.`;
-      this.forgotPasswordEmail = "";
-      
-      // Close form after 5 seconds
-      setTimeout(() => {
-        this.forgotPasswordMode = false;
-      }, 5000);
-      
-    } finally {
-      this.isSendingReset = false;
-    }
-},
+
+      if (!hasSupabase || !supabaseClient) {
+        this.forgotPasswordError = "No hay internet. Intenta más tarde.";
+        return;
+      }
+
+      this.isSendingReset = true;
+      this.forgotPasswordError = "";
+      this.forgotPasswordMessage = "";
+
+      try {
+        const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}`, // Uses your production domain
+        });
+
+        if (error) {
+          this.forgotPasswordError = error.message || "No pude enviar el email.";
+          return;
+        }
+
+        this.forgotPasswordMessage = `Email enviado a ${email}. Revisa tu bandeja.`;
+        this.forgotPasswordEmail = "";
+
+        // Close form after 5 seconds
+        setTimeout(() => {
+          this.forgotPasswordMode = false;
+        }, 5000);
+      } finally {
+        this.isSendingReset = false;
+      }
+    },
     buildGateFloats() {
-      const assets = [
-        "assets/limon.png",
-        "assets/argentina.png",
-        "assets/alaca.png",
-        "assets/agz.jpg",
-      ];
+      const assets = ["assets/limon.png", "assets/argentina.png", "assets/alaca.png", "assets/agz.jpg"];
       const shuffle = (list) => [...list].sort(() => Math.random() - 0.5);
       const rand = (min, max) => Math.random() * (max - min) + min;
       const baseLeft = [8, 42, 76, 90];
@@ -210,9 +201,7 @@ createApp({
     },
     async startRecoveryFromUrl() {
       if (!hasSupabase || !supabaseClient) return;
-      const hash = window.location.hash.startsWith("#")
-        ? window.location.hash.slice(1)
-        : "";
+      const hash = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : "";
       if (!hash) return;
       const params = new URLSearchParams(hash);
       const type = params.get("type");
@@ -269,7 +258,7 @@ createApp({
         localStorage.setItem(testKey, "1");
         localStorage.removeItem(testKey);
         return true;
-      } catch (err) {
+      } catch {
         return false;
       }
     },
@@ -284,7 +273,7 @@ createApp({
         const ttl = 5 * 60 * 1000;
         if (age > ttl) return null;
         return parsed.data;
-      } catch (err) {
+      } catch {
         return null;
       }
     },
@@ -292,7 +281,7 @@ createApp({
       if (!this.storageAvailable()) return;
       try {
         localStorage.setItem(key, JSON.stringify({ ts: Date.now(), data }));
-      } catch (err) {
+      } catch {
         // ignore storage failures
       }
     },
@@ -300,7 +289,7 @@ createApp({
       if (!this.storageAvailable()) return;
       try {
         localStorage.removeItem(key);
-      } catch (err) {
+      } catch {
         // ignore storage failures
       }
     },
@@ -343,18 +332,17 @@ createApp({
     plainTextInline(html = "") {
       if (!html) return "";
       const holder = document.createElement("div");
-      const withSpaces = html
-        .replace(/<br\s*\/?>/gi, " ")
-        .replace(/<\/(p|div|li|h[1-6])>/gi, " ");
+      const withSpaces = html.replace(/<br\s*\/?>/gi, " ").replace(/<\/(p|div|li|h[1-6])>/gi, " ");
       holder.innerHTML = withSpaces;
-      return (holder.innerText || holder.textContent || "")
-        .replace(/\s+/g, " ")
-        .trim();
+      return (holder.innerText || holder.textContent || "").replace(/\s+/g, " ").trim();
     },
     sealLetter(html = "") {
       const text = this.plainTextLines(html);
       if (!text) return "";
-      const lines = text.split("\n").map((line) => line.trim()).filter(Boolean);
+      const lines = text
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean);
       if (!lines.length) return "";
       const lastLine = lines[lines.length - 1];
       const cleaned = lastLine.replace(/[^a-zA-Z]+$/g, "");
@@ -391,9 +379,7 @@ createApp({
           if (attr.name !== "size") span.setAttribute(attr.name, attr.value);
         });
         const existingStyle = span.getAttribute("style") || "";
-        const mergedStyle = existingStyle
-          ? `${existingStyle}; font-size: ${px}px;`
-          : `font-size: ${px}px;`;
+        const mergedStyle = existingStyle ? `${existingStyle}; font-size: ${px}px;` : `font-size: ${px}px;`;
         span.setAttribute("style", mergedStyle);
         span.innerHTML = node.innerHTML;
         node.replaceWith(span);
@@ -559,9 +545,7 @@ createApp({
       const sizes = [12, 14, 16, 18, 20, 24, 28];
       const currentIdx = this.getSelectionFontIndex();
       const nextIdx =
-        direction === "up"
-          ? Math.min(sizes.length - 1, currentIdx + 1)
-          : Math.max(0, currentIdx - 1);
+        direction === "up" ? Math.min(sizes.length - 1, currentIdx + 1) : Math.max(0, currentIdx - 1);
       const fontSizeValue = String(nextIdx + 1);
       document.execCommand("fontSize", false, fontSizeValue);
       this.syncEditorHtml(target);
@@ -572,9 +556,13 @@ createApp({
       if (lower === "transparent") return "transparent";
       if (lower.startsWith("#")) {
         const hex = lower.slice(1);
-        const full = hex.length === 3
-          ? hex.split("").map((c) => c + c).join("")
-          : hex;
+        const full =
+          hex.length === 3
+            ? hex
+                .split("")
+                .map((c) => c + c)
+                .join("")
+            : hex;
         const r = parseInt(full.slice(0, 2), 16);
         const g = parseInt(full.slice(2, 4), 16);
         const b = parseInt(full.slice(4, 6), 16);
@@ -603,17 +591,15 @@ createApp({
       }
       this.gateError = "";
       const email = GATE_EMAILS[this.gateUser] || GATE_EMAILS.fiona;
-      supabaseClient.auth
-        .signInWithPassword({ email, password: trimmed })
-        .then(({ data, error }) => {
-          if (error || !data?.session) {
-            this.gateError = "contraseña incorrecta";
-            return;
-          }
-          this.gateUnlocked = true;
-          this.currentUserId = data.session.user?.id || "";
-          this.gateInput = "";
-        });
+      supabaseClient.auth.signInWithPassword({ email, password: trimmed }).then(({ data, error }) => {
+        if (error || !data?.session) {
+          this.gateError = "contraseña incorrecta";
+          return;
+        }
+        this.gateUnlocked = true;
+        this.currentUserId = data.session.user?.id || "";
+        this.gateInput = "";
+      });
     },
     async submitRecoveryPassword() {
       if (this.isSavingRecovery) return;
@@ -731,11 +717,13 @@ createApp({
       }
 
       const rawPosts = data || [];
-      const hydrated = await Promise.all(rawPosts.map(async (post) => {
-        if (!Array.isArray(post.media)) return post;
-        const media = await Promise.all(post.media.map((item) => this.hydrateMediaItem(item)));
-        return { ...post, media };
-      }));
+      const hydrated = await Promise.all(
+        rawPosts.map(async (post) => {
+          if (!Array.isArray(post.media)) return post;
+          const media = await Promise.all(post.media.map((item) => this.hydrateMediaItem(item)));
+          return { ...post, media };
+        }),
+      );
       this.posts = hydrated;
       this.writeCache("cialdella_posts", this.posts);
       this.view = "list";
@@ -781,9 +769,7 @@ createApp({
       }
 
       const rawRestaurants = data || [];
-      this.restaurants = await Promise.all(
-        rawRestaurants.map((item) => this.hydrateRestaurantItem(item))
-      );
+      this.restaurants = await Promise.all(rawRestaurants.map((item) => this.hydrateRestaurantItem(item)));
       this.writeCache("cialdella_restaurants", this.restaurants);
       this.isRestaurantsLoading = false;
     },
@@ -857,8 +843,7 @@ createApp({
       this.currentPost = null;
       this.editor = {
         title: "✨ hola fiona soy tu blog",
-        body:
-          "tucu tuc tucu tucu habla de ti de helado de chicles de sara de que te hace feliz.",
+        body: "tucu tuc tucu tucu habla de ti de helado de chicles de sara de que te hace feliz.",
         status: "draft",
       };
       this.pendingMedia = [];
@@ -888,9 +873,7 @@ createApp({
         body: this.currentPost.body,
         status: this.currentPost.status || "published",
       };
-      this.pendingMedia = Array.isArray(this.currentPost.media)
-        ? [...this.currentPost.media]
-        : [];
+      this.pendingMedia = Array.isArray(this.currentPost.media) ? [...this.currentPost.media] : [];
       this.view = "editor";
       this.$nextTick(() => this.setEditorContent("post", this.editor.body));
     },
@@ -994,7 +977,7 @@ createApp({
             await navigator.share({ files: [file], title: "foto" });
             return;
           }
-        } catch (err) {
+        } catch {
           // fallback below
         }
       }
@@ -1039,10 +1022,7 @@ createApp({
       if (!this.currentLike) return;
       const ok = confirm("¿Seguro que quieres borrar este gusto?");
       if (!ok) return;
-      const { error } = await supabaseClient
-        .from("likes")
-        .delete()
-        .eq("id", this.currentLike.id);
+      const { error } = await supabaseClient.from("likes").delete().eq("id", this.currentLike.id);
       if (error) {
         alert(error.message);
         return;
@@ -1096,14 +1076,12 @@ createApp({
             return;
           }
         } else {
-          const { error } = await supabaseClient
-            .from("likes")
-            .insert({
-              title,
-              description,
-              image_url: imagePath || imageUrl || null,
-              person: this.likesOwner,
-            });
+          const { error } = await supabaseClient.from("likes").insert({
+            title,
+            description,
+            image_url: imagePath || imageUrl || null,
+            person: this.likesOwner,
+          });
 
           if (error) {
             alert(error.message);
@@ -1254,12 +1232,12 @@ createApp({
         if (!postId) {
           const { data, error } = await supabaseClient
             .from("posts")
-          .insert({
-            title,
-            body,
-            status: this.editor.status || "published",
-            owner: this.currentUserId || null,
-          })
+            .insert({
+              title,
+              body,
+              status: this.editor.status || "published",
+              owner: this.currentUserId || null,
+            })
             .select("id")
             .single();
 
@@ -1272,12 +1250,12 @@ createApp({
         } else {
           const { error } = await supabaseClient
             .from("posts")
-          .update({
-            title,
-            body,
-            status: this.editor.status || "published",
-            updated_at: new Date().toISOString(),
-          })
+            .update({
+              title,
+              body,
+              status: this.editor.status || "published",
+              updated_at: new Date().toISOString(),
+            })
             .eq("id", postId);
 
           if (error) {
@@ -1292,11 +1270,11 @@ createApp({
           if (!item.file) {
             const path = item.path || this.toStoragePath(item.url || "");
             const next = { ...item };
-          if (path) next.path = path;
-          if (path) next.url = "";
-          uploadedMedia.push(next);
-          continue;
-        }
+            if (path) next.path = path;
+            if (path) next.url = "";
+            uploadedMedia.push(next);
+            continue;
+          }
 
           const ext = item.file.name.split(".").pop();
           const path = `${postId}/${crypto.randomUUID()}.${ext}`;
@@ -1308,8 +1286,6 @@ createApp({
             alert(error.message);
             return;
           }
-
-          const signed = await this.signMediaPath(data.path);
 
           uploadedMedia.push({
             type: item.type,
@@ -1348,10 +1324,7 @@ createApp({
       if (!this.currentPost) return;
       const ok = confirm("¿Seguro que quieres borrar este post?");
       if (!ok) return;
-      const { error } = await supabaseClient
-        .from("posts")
-        .delete()
-        .eq("id", this.currentPost.id);
+      const { error } = await supabaseClient.from("posts").delete().eq("id", this.currentPost.id);
       if (error) {
         alert(error.message);
         return;
@@ -1379,10 +1352,7 @@ createApp({
       if (!this.currentRestaurant) return;
       const ok = confirm("¿Seguro que quieres borrar este restaurante?");
       if (!ok) return;
-      const { error } = await supabaseClient
-        .from("restaurants")
-        .delete()
-        .eq("id", this.currentRestaurant.id);
+      const { error } = await supabaseClient.from("restaurants").delete().eq("id", this.currentRestaurant.id);
       if (error) {
         alert(error.message);
         return;
@@ -1393,4 +1363,4 @@ createApp({
       this.view = "restaurants";
     },
   },
-}).mount("#app");
+};
