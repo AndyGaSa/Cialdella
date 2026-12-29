@@ -4,7 +4,7 @@
 Cialdella is a small, static blog with an admin-style dashboard. It lets you list, create, and edit blog posts, manage a "likes" view that stores shared likes between Andy and Fiona, and keep a shared restaurants/memories section. Data is stored in Supabase (tables + storage bucket).
 
 ## How it works
-- Frontend is plain HTML/CSS/JS with Vue loaded from CDN. No build step.
+- Vite precompiles App.vue and bundles Vue and the Supabase client.
 - Supabase is used for:
   - posts table (blog posts)
   - likes table (shared likes between Andy and Fiona)
@@ -12,7 +12,7 @@ Cialdella is a small, static blog with an admin-style dashboard. It lets you lis
   - storage bucket media (images/audio for posts and likes, plus restaurant photos)
 - External assets:
   - Google Fonts (Fraunces + Space Grotesk)
-  - Local `assets/` images (foto, icons)
+  - Local `public/assets/` images (foto, icons)
 - The UI has views for:
   - list (all posts)
   - detail (single post)
@@ -48,7 +48,7 @@ Storage:
 - CSS uses a public media image (FONDO.jpg) as a background texture.
 
 ## Key files
-- index.html: app markup and CDN script includes
+- index.html: page shell, seasonal effects and module entry
 - styles.css: all styling
 - app.js: all logic, Supabase client, views, CRUD
 - README.md: setup instructions and SQL policies
@@ -59,23 +59,23 @@ Storage:
 - The code is stored in sessionStorage under "cialdella_code".
 
 ## How to run
-- Open index.html locally or publish to GitHub Pages (no build).
+- Run bun install --frozen-lockfile and bun run dev. Use bun run check to test and build _site.
 - Supabase URL and anon key are hardcoded in app.js.
 
 ## Common tasks for AI
-- Update UI/UX: edit index.html + styles.css
+- Update UI/UX: edit App.vue, index.html and styles.css
 - Change behavior or logic: edit app.js
 - Adjust Supabase setup: update README.md SQL and policies
 - Keep the likes feature intact: it is a core view of the site
 
 ## Notes / constraints
-- Keep this as a static site (no build system).
+- Publish only the static _site build.
 - Do not remove the likes view or the Andy/Fiona pairing.
 - Preserve existing Supabase structure unless asked to change it.
 - Post list cards clamp the excerpt to 3 lines and preserve line breaks.
 - Cards can show a wax seal image (Andy or Fiona) when the last non-empty line of the post body ends with A/F.
 - The seal ignores trailing punctuation when checking the last letter.
-- Seal images live in `assets/andyseal.png` and `assets/fionaseal.png` with a centered A/F letter overlay.
+- Seal images live in `public/assets/andyseal.png` and `public/assets/fionaseal.png` with a centered A/F letter overlay.
 - Image media items render without the padded background container for cleaner mixed orientations.
-- Perf: JS is loaded with `defer` and CDN domains are dns-prefetched.
+- Perf: Vite emits hashed modules served by Pages.
 - Perf: Posts/likes/restaurants are cached in `localStorage` with a short TTL and cleared after saves.

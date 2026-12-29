@@ -3,12 +3,8 @@
 Cute minimal blog with Supabase backend.
 
 ## Publish on GitHub Pages
-1. Create a GitHub repo (e.g. `cialdella`).
-2. Upload `index.html`, `styles.css`, and `app.js` from this folder.
-3. GitHub repo → Settings → Pages:
-   - Source: Deploy from a branch
-   - Branch: `main` / `/ (root)`
-4. Wait a minute and open the URL shown there.
+
+Set Pages to GitHub Actions. The Pages workflow builds and tests pull requests. A push to main publishes only the compiled `_site` directory, including `public/CNAME` and the images under `public/assets`. The client still uses the same Supabase project.
 
 ## Supabase setup (once)
 Run these in the Supabase SQL editor:
@@ -106,4 +102,4 @@ const EDIT_CODE = "tengo1bigote";
 
 ## Development
 
-Static site, no dependencies and no build step. With Bun: `bun run lint` and `bun run check` (oxlint on `app.js`, pinned via `bunx`), `bun run fmt` / `bun run fmt:check` (oxfmt). There are no tests. Current code is not oxfmt-formatted, so `fmt:check` fails until a dedicated formatting change. `package.json` is dev tooling only and is not copied to the Pages site.
+Use Bun 1.5.0 and Node 24. Install with `bun install --frozen-lockfile`, start with `bun run dev`, and run `bun run check` before publishing. The check runs Oxlint, Oxfmt verification, Bun tests and the Vite build. Use `bun run fmt` to format JS and CSS. Edit the Vue template in App.vue and its options in app.js. See [measurements](BENCHMARK.md).
