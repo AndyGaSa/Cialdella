@@ -103,3 +103,19 @@ const EDIT_CODE = "tengo1bigote";
 ## Development
 
 Use Bun 1.5.0 and Node 24. Install with `bun install --frozen-lockfile`, start with `bun run dev`, and run `bun run check` before publishing. The check runs Oxlint, Oxfmt verification, Bun tests and the Vite build. Use `bun run fmt` to format JS and CSS. Edit the Vue template in App.vue and its options in app.js. See [measurements](BENCHMARK.md).
+
+## Backend endpoint / migration compatibility
+
+`SUPABASE_URL` and the publishable key at the top of `app.js` are the single
+cutover point. Stored media values may be bucket-relative paths or
+public/signed/authenticated/render URLs from either the legacy Supabase Cloud
+host or `api.fcialdella.blog`; `toStoragePath` normalises all of them and
+`hydrate*` always re-signs against the current endpoint (blanking the URL if
+signing fails, never serving the previous host). New uploads persist only the
+relative path. The `localStorage` cache is namespaced by endpoint host
+(`cialdella:v2:<host>:...`) and legacy/other-endpoint entries are purged on
+load, so signed URLs from the previous backend are not served after a move.
+Changing the endpoint invalidates the saved Supabase session (its storage key
+is derived from the project), so both users must sign in again once; password
+recovery redirects to `window.location.origin`, which must be allowlisted on
+the new backend. Never put a `service_role`/secret key in the frontend.

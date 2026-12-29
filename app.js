@@ -1,7 +1,22 @@
 import { createClient } from "@supabase/supabase-js";
-const SUPABASE_URL = "https://ejfapcgmmbgdxakzqkfe.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_RCdVm_zuyZQHyeKwLSvwsQ_DWnGCMY2";
+const SUPABASE_URL = "https://cialdella-api.andygarcia.dev";
+const SUPABASE_ANON_KEY = "sb_publishable_rAH3NtHHq1hIQFnkMVcAbY_X3rO-ZAi";
 const SIGNED_URL_TTL = 60 * 60 * 24 * 7;
+const MEDIA_BUCKET = "media";
+// Hosts whose stored Storage URLs must keep resolving after a backend move:
+// the current endpoint, the legacy Supabase Cloud project and the planned
+// self-hosted endpoint. Cutover = change SUPABASE_URL + publishable key only;
+// rows/cache holding URLs from either host are re-signed against SUPABASE_URL.
+const STORAGE_HOSTS = new Set([
+  new URL(SUPABASE_URL).host,
+  "ejfapcgmmbgdxakzqkfe.supabase.co",
+  "api.fcialdella.blog",
+  "cialdella-api.andygarcia.dev",
+]);
+// Cache entries hold already-signed URLs, so namespace them by endpoint host:
+// after a cutover, entries signed by the previous host are never served.
+const CACHE_PREFIX = `cialdella:v2:${new URL(SUPABASE_URL).host}:`;
+const LEGACY_CACHE_KEYS = ["cialdella_posts", "cialdella_likes", "cialdella_restaurants"];
 const GATE_EMAILS = {
   fiona: "andybdn@hotmail.es",
   andy: "iam@andygarcia.dev",
@@ -293,12 +308,33 @@ export default {
         // ignore storage failures
       }
     },
+    cacheKey(name) {
+      return `${CACHE_PREFIX}${name}`;
+    },
+    // Drop pre-namespace entries and entries signed by another endpoint host,
+    // without touching other apps' keys or the Supabase auth session.
+    purgeStaleCaches() {
+      if (!this.storageAvailable()) return;
+      try {
+        const stale = [];
+        for (let i = 0; i < localStorage.length; i += 1) {
+          const key = localStorage.key(i);
+          if (!key) continue;
+          if (LEGACY_CACHE_KEYS.includes(key)) stale.push(key);
+          else if (key.startsWith("cialdella:v2:") && !key.startsWith(CACHE_PREFIX)) stale.push(key);
+        }
+        stale.forEach((key) => localStorage.removeItem(key));
+      } catch {
+        // ignore storage failures
+      }
+    },
     loadCachedData() {
-      const cachedPosts = this.readCache("cialdella_posts");
+      this.purgeStaleCaches();
+      const cachedPosts = this.readCache(this.cacheKey("posts"));
       if (cachedPosts?.length) {
         this.posts = cachedPosts;
       }
-      const cachedLikes = this.readCache("cialdella_likes");
+      const cachedLikes = this.readCache(this.cacheKey("likes"));
       if (cachedLikes) {
         if (cachedLikes.fiona?.length) {
           this.likes = cachedLikes.fiona;
@@ -308,7 +344,7 @@ export default {
           this.likesOwner = "andy";
         }
       }
-      const cachedRestaurants = this.readCache("cialdella_restaurants");
+      const cachedRestaurants = this.readCache(this.cacheKey("restaurants"));
       if (cachedRestaurants?.length) {
         this.restaurants = cachedRestaurants;
       }
@@ -386,53 +422,80 @@ export default {
       });
       return holder.innerHTML;
     },
-    isStoragePath(value = "") {
-      if (!value) return false;
-      return !/^https?:\/\//i.test(value);
-    },
+    // Normalise anything that may be stored in the DB/cache to a bucket-relative
+    // path: relative paths, public/signed/authenticated/render URLs from the
+    // legacy Cloud host or the self-hosted host, and absolute /storage/v1/...
+    // paths (self-hosted signed URLs can be relative). External URLs, blob:/data:
+    // previews, other buckets and traversal return "" and are never re-signed.
     toStoragePath(value = "") {
-      if (!value) return "";
-      const publicPrefix = `${SUPABASE_URL}/storage/v1/object/public/media/`;
-      const signedPrefix = `${SUPABASE_URL}/storage/v1/object/sign/media/`;
-      if (value.startsWith(publicPrefix)) {
-        return value.slice(publicPrefix.length);
+      if (typeof value !== "string") return "";
+      const input = value.trim();
+      if (!input || /^(blob|data):/i.test(input) || input.startsWith("//")) return "";
+      const storagePathname = new RegExp(
+        `^/storage/v1/(?:object|render/image)/(?:public|sign|authenticated)/${MEDIA_BUCKET}/(.+)$`,
+      );
+      let candidate = "";
+      if (/^https?:\/\//i.test(input)) {
+        let url;
+        try {
+          url = new URL(input);
+        } catch {
+          return "";
+        }
+        if (!STORAGE_HOSTS.has(url.host)) return "";
+        candidate = url.pathname.match(storagePathname)?.[1] || "";
+      } else if (input.startsWith("/")) {
+        candidate = input.split(/[?#]/)[0].match(storagePathname)?.[1] || "";
+      } else {
+        candidate = input.replace(/^\.\//, "").split(/[?#]/)[0];
       }
-      if (value.startsWith(signedPrefix)) {
-        return value.slice(signedPrefix.length).split("?")[0];
+      if (!candidate) return "";
+      let decoded;
+      try {
+        decoded = decodeURIComponent(candidate);
+      } catch {
+        return "";
       }
-      if (this.isStoragePath(value)) {
-        return value;
+      const segments = decoded.split("/");
+      if (
+        decoded.startsWith("/") ||
+        decoded.includes("\\") ||
+        segments.some((segment) => !segment || segment === "." || segment === "..")
+      ) {
+        return "";
       }
-      return "";
+      return decoded;
     },
     async signMediaPath(path) {
-      if (!path || !supabaseClient) return "";
+      const storagePath = this.toStoragePath(path || "");
+      if (!storagePath || !supabaseClient) return "";
       const { data, error } = await supabaseClient.storage
-        .from("media")
-        .createSignedUrl(path, SIGNED_URL_TTL);
+        .from(MEDIA_BUCKET)
+        .createSignedUrl(storagePath, SIGNED_URL_TTL);
       if (error) return "";
-      return data?.signedUrl || "";
+      const signedUrl = data?.signedUrl || "";
+      // Self-hosted Storage may return a relative signed URL; absolutise it
+      // against the current endpoint instead of the page origin.
+      if (signedUrl.startsWith("/")) return `${SUPABASE_URL}${signedUrl}`;
+      if (signedUrl.startsWith("storage/v1/")) return `${SUPABASE_URL}/${signedUrl}`;
+      return signedUrl;
     },
     async hydrateMediaItem(item) {
       const next = { ...item };
-      const path = item?.path || this.toStoragePath(item?.url || "");
+      const path = this.toStoragePath(item?.path || "") || this.toStoragePath(item?.url || "");
       if (path) {
         next.path = path;
-        const signed = await this.signMediaPath(path);
-        if (signed) {
-          next.url = signed;
-        } else if (!next.url || this.isStoragePath(next.url)) {
-          next.url = "";
-        }
+        // Always re-sign against the current endpoint; on failure blank the URL
+        // rather than serve a legacy-host or expired signed URL.
+        next.url = (await this.signMediaPath(path)) || "";
       }
       return next;
     },
     async hydrateLikeItem(item) {
       const next = { ...item };
-      const path = this.toStoragePath(item?.image_url || "");
+      const path = this.toStoragePath(item?.image_path || "") || this.toStoragePath(item?.image_url || "");
       if (path) {
-        const signed = await this.signMediaPath(path);
-        if (signed) next.image_url = signed;
+        next.image_url = (await this.signMediaPath(path)) || "";
         next.image_path = path;
       }
       return next;
@@ -725,7 +788,7 @@ export default {
         }),
       );
       this.posts = hydrated;
-      this.writeCache("cialdella_posts", this.posts);
+      this.writeCache(this.cacheKey("posts"), this.posts);
       this.view = "list";
       this.isLoading = false;
     },
@@ -747,9 +810,9 @@ export default {
 
       const rawLikes = data || [];
       this.likes = await Promise.all(rawLikes.map((item) => this.hydrateLikeItem(item)));
-      const cachedLikes = this.readCache("cialdella_likes") || {};
+      const cachedLikes = this.readCache(this.cacheKey("likes")) || {};
       cachedLikes[owner] = this.likes;
-      this.writeCache("cialdella_likes", cachedLikes);
+      this.writeCache(this.cacheKey("likes"), cachedLikes);
       this.isLikesLoading = false;
     },
     async loadRestaurants() {
@@ -770,7 +833,7 @@ export default {
 
       const rawRestaurants = data || [];
       this.restaurants = await Promise.all(rawRestaurants.map((item) => this.hydrateRestaurantItem(item)));
-      this.writeCache("cialdella_restaurants", this.restaurants);
+      this.writeCache(this.cacheKey("restaurants"), this.restaurants);
       this.isRestaurantsLoading = false;
     },
     async openPost(id) {
@@ -1047,7 +1110,7 @@ export default {
           const ext = this.likesEditor.imageFile.name.split(".").pop();
           const path = `likes/${crypto.randomUUID()}.${ext}`;
           const { data, error } = await supabaseClient.storage
-            .from("media")
+            .from(MEDIA_BUCKET)
             .upload(path, this.likesEditor.imageFile, { upsert: true });
 
           if (error) {
@@ -1099,7 +1162,7 @@ export default {
           isObjectUrl: false,
         };
         this.likesEditorOpen = false;
-        this.clearCache("cialdella_likes");
+        this.clearCache(this.cacheKey("likes"));
         await this.loadLikes();
       } finally {
         this.isSavingLike = false;
@@ -1162,7 +1225,7 @@ export default {
 
         for (const item of this.pendingRestaurantPhotos) {
           if (!item.file) {
-            const path = item.path || this.toStoragePath(item.url || "");
+            const path = this.toStoragePath(item.path || "") || this.toStoragePath(item.url || "");
             const next = { ...item };
             if (path) next.path = path;
             if (path) next.url = "";
@@ -1173,7 +1236,7 @@ export default {
           const ext = item.file.name.split(".").pop();
           const path = `restaurants/${restaurantId}/${crypto.randomUUID()}.${ext}`;
           const { data, error } = await supabaseClient.storage
-            .from("media")
+            .from(MEDIA_BUCKET)
             .upload(path, item.file, { upsert: true });
 
           if (error) {
@@ -1211,7 +1274,7 @@ export default {
           visitDate: "",
         };
         this.pendingRestaurantPhotos = [];
-        this.clearCache("cialdella_restaurants");
+        this.clearCache(this.cacheKey("restaurants"));
         await this.loadRestaurants();
         await this.openRestaurant(restaurantId);
       } finally {
@@ -1268,7 +1331,7 @@ export default {
 
         for (const item of this.pendingMedia) {
           if (!item.file) {
-            const path = item.path || this.toStoragePath(item.url || "");
+            const path = this.toStoragePath(item.path || "") || this.toStoragePath(item.url || "");
             const next = { ...item };
             if (path) next.path = path;
             if (path) next.url = "";
@@ -1279,7 +1342,7 @@ export default {
           const ext = item.file.name.split(".").pop();
           const path = `${postId}/${crypto.randomUUID()}.${ext}`;
           const { data, error } = await supabaseClient.storage
-            .from("media")
+            .from(MEDIA_BUCKET)
             .upload(path, item.file, { upsert: true });
 
           if (error) {
@@ -1307,7 +1370,7 @@ export default {
 
         await this.loadPosts();
         await this.openPost(postId);
-        this.clearCache("cialdella_posts");
+        this.clearCache(this.cacheKey("posts"));
       } finally {
         this.isSavingPost = false;
       }
@@ -1330,7 +1393,7 @@ export default {
         return;
       }
       this.currentPost = null;
-      this.clearCache("cialdella_posts");
+      this.clearCache(this.cacheKey("posts"));
       await this.loadPosts();
       this.view = "list";
     },
@@ -1345,7 +1408,7 @@ export default {
         return;
       }
       await this.openPost(this.currentPost.id);
-      this.clearCache("cialdella_posts");
+      this.clearCache(this.cacheKey("posts"));
       await this.loadPosts();
     },
     async deleteRestaurant() {
@@ -1358,7 +1421,7 @@ export default {
         return;
       }
       this.currentRestaurant = null;
-      this.clearCache("cialdella_restaurants");
+      this.clearCache(this.cacheKey("restaurants"));
       await this.loadRestaurants();
       this.view = "restaurants";
     },
