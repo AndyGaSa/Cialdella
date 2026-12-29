@@ -305,6 +305,8 @@ export function createBackend(pb) {
     async confirmPasswordReset(token, password) {
       try {
         await pb.collection("users").confirmPasswordReset(token, password, password);
+        pb.authStore.clear();
+        resetAuthCaches();
       } catch (error) {
         throw asError(error);
       }

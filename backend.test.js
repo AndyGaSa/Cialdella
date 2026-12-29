@@ -361,6 +361,7 @@ test("Auth operations delegate to the users collection", async () => {
     "users.confirmPasswordReset",
   ]);
   expect(pb.calls[2].slice(1)).toEqual(["token123", "new-password", "new-password"]);
+  expect(pb.authStore.isValid).toBe(false);
 });
 
 test("The post index is projected and never requests a protected file token", async () => {

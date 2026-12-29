@@ -125,6 +125,28 @@ test("A reset link opens recovery mode and the token leaves the URL", () => {
   expect(state.recoveryToken).toBe("abc123");
   expect(replacedUrl).toBe("/");
 });
+test("Cancelling recovery clears the token and both passwords", () => {
+  const state = {
+    recoveryPassword: "test-password",
+    recoveryPasswordConfirm: "test-password",
+    recoveryToken: "test-token",
+    recoveryMode: true,
+    recoveryReady: true,
+    recoveryError: "error",
+    recoveryMessage: "message",
+  };
+  methods.cancelRecovery.call(state);
+  expect(state).toEqual({
+    recoveryPassword: "",
+    recoveryPasswordConfirm: "",
+    recoveryToken: "",
+    recoveryMode: false,
+    recoveryReady: false,
+    recoveryError: "",
+    recoveryMessage: "",
+  });
+});
+
 test("Recovery passwords must be at least 8 characters and match", async () => {
   const short = { recoveryPassword: "short", recoveryPasswordConfirm: "short", recoveryToken: "abc" };
   await methods.submitRecoveryPassword.call(short);

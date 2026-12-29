@@ -1,4 +1,9 @@
-<script src="./app.js"></script>
+<script>
+import app from "./app.js";
+import PasswordField from "./PasswordField.vue";
+
+export default { ...app, components: { PasswordField } };
+</script>
 <template>
 <div class="gate" v-if="!gateUnlocked">
   <div class="gate-orbit">
@@ -14,7 +19,15 @@
       <h1 class="gate-title">HOLA {{ gateUser === 'andy' ? 'Andy' : 'Fiona' }}!</h1>
       <p class="gate-sub">ERES {{ gateUser === 'andy' ? 'ANDY' : 'FIONA' }} VERDAD? QUIEN ERES? CONTRASEÑA?!!</p>
       <form class="gate-form" @submit.prevent="submitGate">
-        <input v-model="gateInput" type="password" placeholder="ejem si, codigo?" required @input="gateError = ''" />
+        <PasswordField
+          :key="gateUser"
+          v-model="gateInput"
+          placeholder="ejem si, codigo?"
+          aria-label="Contraseña"
+          autocomplete="current-password"
+          required
+          @input="gateError = ''"
+        />
         <button class="primary" type="submit" :disabled="isRestoringSession">entrar</button>
       </form>
       <button class="gate-switch" type="button" @click="gateUser = gateUser === 'andy' ? 'fiona' : 'andy'">
@@ -30,7 +43,7 @@
         ¿Olvidaste la contraseña?
       </button>
       <p class="gate-error" v-if="gateError">{{ gateError }}</p>
-      <p class="gate-sub" v-if="gateMessage" style="color: #4caf50; margin-top: 16px;">✅ {{ gateMessage }}</p>
+      <p class="gate-sub" v-if="gateMessage" role="status" style="color: #4caf50; margin-top: 16px;">✅ {{ gateMessage }}</p>
     </template>
 
     <!-- 🔧 NEW: FORGOT PASSWORD FORM -->
@@ -41,6 +54,8 @@
         <input
           v-model="forgotPasswordEmail"
           type="email"
+          autocomplete="email"
+          aria-label="Email"
           placeholder="tu email"
           required
           @input="forgotPasswordError = ''"
@@ -58,7 +73,7 @@
         Volver al login
       </button>
       <p class="gate-error" v-if="forgotPasswordError">{{ forgotPasswordError }}</p>
-      <p class="gate-sub" v-if="forgotPasswordMessage" style="color: #4caf50; margin-top: 16px;">
+      <p class="gate-sub" v-if="forgotPasswordMessage" role="status" style="color: #4caf50; margin-top: 16px;">
         ✅ {{ forgotPasswordMessage }}
       </p>
     </template>
@@ -68,17 +83,19 @@
       <h1 class="gate-title">Nueva contraseña</h1>
       <p class="gate-sub">vino un enlace de recovery y ahora toca cambiarla aqui.</p>
       <form class="gate-form" @submit.prevent="submitRecoveryPassword">
-        <input
+        <PasswordField
           v-model="recoveryPassword"
-          type="password"
+          autocomplete="new-password"
+          aria-label="Nueva contraseña"
           placeholder="nueva contraseña"
           required
           minlength="8"
           @input="recoveryError = ''"
         />
-        <input
+        <PasswordField
           v-model="recoveryPasswordConfirm"
-          type="password"
+          autocomplete="new-password"
+          aria-label="Repite la contraseña"
           placeholder="repite la contraseña"
           required
           minlength="8"
@@ -88,8 +105,11 @@
           {{ isSavingRecovery ? 'guardando...' : 'guardar contraseña' }}
         </button>
       </form>
-      <p class="gate-sub" v-if="recoveryMessage">{{ recoveryMessage }}</p>
-      <p class="gate-error" v-if="recoveryError">{{ recoveryError }}</p>
+      <button class="gate-switch" type="button" :disabled="isSavingRecovery" @click="cancelRecovery">
+        Volver al login
+      </button>
+      <p class="gate-sub" v-if="recoveryMessage" role="status">{{ recoveryMessage }}</p>
+      <p class="gate-error" v-if="recoveryError" role="alert">{{ recoveryError }}</p>
     </template>
   </div>
 

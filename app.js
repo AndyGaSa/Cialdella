@@ -168,6 +168,8 @@ export default {
   methods: {
     toggleForgotPassword() {
       this.forgotPasswordMode = !this.forgotPasswordMode;
+      this.gateInput = "";
+      this.gateError = "";
       if (!this.forgotPasswordMode) {
         this.forgotPasswordEmail = "";
         this.forgotPasswordError = "";
@@ -194,11 +196,6 @@ export default {
         // PocketBase answers the same whether or not the account exists.
         this.forgotPasswordMessage = `Si ${email} tiene cuenta, te llegará un enlace. Revisa tu bandeja.`;
         this.forgotPasswordEmail = "";
-
-        // Close form after 5 seconds
-        setTimeout(() => {
-          this.forgotPasswordMode = false;
-        }, 5000);
       } catch (error) {
         this.forgotPasswordError = error.message || "No pude enviar el email.";
       } finally {
@@ -225,13 +222,39 @@ export default {
       const token = parseResetToken(window.location.hash, window.location.search);
       if (!token) return;
       this.gateUnlocked = false;
+      this.gateInput = "";
+      this.gateError = "";
+      this.gateMessage = "";
       this.forgotPasswordMode = false;
+      this.recoveryPassword = "";
+      this.recoveryPasswordConfirm = "";
+      if (this.hasInitialized) {
+        this.mediaQuery?.removeEventListener("change", this.handleMediaChange);
+        window.removeEventListener("keydown", this.handleKeydown);
+        this.hasInitialized = false;
+        this.posts = [];
+        this.likes = [];
+        this.restaurants = [];
+        this.currentPost = null;
+        this.currentLike = null;
+        this.currentRestaurant = null;
+        this.view = "list";
+      }
       this.recoveryMode = true;
       this.recoveryReady = true;
       this.recoveryToken = token;
       this.recoveryMessage = "Enlace recibido. Ahora pon la nueva contraseña.";
       this.recoveryError = "";
       this.clearRecoveryUrl();
+    },
+    cancelRecovery() {
+      this.recoveryPassword = "";
+      this.recoveryPasswordConfirm = "";
+      this.recoveryToken = "";
+      this.recoveryMode = false;
+      this.recoveryReady = false;
+      this.recoveryError = "";
+      this.recoveryMessage = "";
     },
     clearRecoveryUrl() {
       const params = new URLSearchParams(window.location.search);
@@ -588,15 +611,13 @@ export default {
       this.recoveryError = "";
       try {
         await backend.confirmPasswordReset(this.recoveryToken, password);
-        this.recoveryPassword = "";
-        this.recoveryPasswordConfirm = "";
-        this.recoveryToken = "";
-        this.recoveryMode = false;
-        this.recoveryReady = false;
-        // PocketBase does not sign you in after a reset; back to the gate.
+        this.cancelRecovery();
         this.gateMessage = "Contraseña cambiada. Ya puedes entrar.";
       } catch (error) {
-        this.recoveryError = error.message || "No pude cambiar la contraseña. Pide otro email.";
+        this.recoveryError =
+          error.status === 400
+            ? "El enlace no es válido o ha caducado. Pide otro email."
+            : "No pude cambiar la contraseña. Inténtalo de nuevo.";
       } finally {
         this.isSavingRecovery = false;
       }
