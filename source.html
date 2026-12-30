@@ -493,5 +493,59 @@
         reduced.addEventListener("change",refresh);
       })();
     </script>
+    <script>
+      (() => {
+        const app = document.getElementById("app")
+        let previous
+        let signature
+        function refreshVideos() {
+          const body = app.querySelector("section.post-detail:not(.likes-detail):not(.restaurant-detail) > h3 + div")
+          if (!body) {
+            previous = null
+            return
+          }
+          const posts = new Map()
+          function collect(text) {
+            const pattern = /https:\/\/(?:(?:www|m)\.)?tiktok\.com\/@[\w.-]+\/video\/(\d{15,21})(?![\w-])|https:\/\/(?:(?:vm|vt)\.tiktok\.com\/|(?:www\.)?tiktok\.com\/t\/)([\w-]+)\/?/gi
+            for (const match of text.matchAll(pattern)) {
+              posts.set(match[1] || match[0], match[0])
+            }
+          }
+          for (const anchor of body.querySelectorAll("a[href]")) collect(anchor.getAttribute("href"))
+          collect(body.innerText)
+          const next = JSON.stringify([...posts])
+          if (previous === body && signature === next) return
+          previous = body
+          signature = next
+          const grid = body.nextElementSibling
+          if (!grid?.classList.contains("media-grid")) return
+          grid.querySelectorAll(":scope > .tiktok-card").forEach(card => card.remove())
+          for (const [key, url] of posts) {
+            const card = document.createElement("div")
+            card.className = "tiktok-card"
+            card.style.cssText = "width:min(100%,360px);margin:12px auto;text-align:center;grid-column:1/-1"
+            const link = document.createElement("a")
+            link.href = url
+            link.target = "_blank"
+            link.rel = "noopener noreferrer"
+            link.textContent = "Abrir en TikTok ↗"
+            if (/^\d+$/.test(key)) {
+              const frame = document.createElement("iframe")
+              frame.title = "Vídeo de TikTok"
+              frame.loading = "lazy"
+              frame.referrerPolicy = "no-referrer"
+              frame.allow = "fullscreen; picture-in-picture"
+              frame.style.cssText = "display:block;width:100%;aspect-ratio:9/16;border:0;border-radius:16px;margin-bottom:8px"
+              frame.src = "https://www.tiktok.com/player/v1/" + key + "?autoplay=0&controls=1"
+              card.append(frame)
+            }
+            card.append(link)
+            grid.append(card)
+          }
+        }
+        new MutationObserver(refreshVideos).observe(app, { childList: true, subtree: true, characterData: true })
+        refreshVideos()
+      })()
+    </script>
   </body>
 </html>
