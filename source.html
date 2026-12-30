@@ -498,31 +498,29 @@
         const app = document.getElementById("app")
         let previous
         let signature
-        const resolved = new Map()
-        function addPlayer(card, id, link) {
-          if (card.querySelector("iframe")) return
-          const frame = document.createElement("iframe")
-          frame.title = "Vídeo de TikTok"
-          frame.loading = "lazy"
-          frame.referrerPolicy = "no-referrer"
-          frame.allow = "fullscreen; picture-in-picture"
-          frame.style.cssText = "display:block;width:100%;aspect-ratio:9/16;border:0;border-radius:16px;margin-bottom:8px"
-          frame.src = "https://www.tiktok.com/player/v1/" + id + "?autoplay=0&controls=1"
-          card.prepend(frame)
-          link.remove()
-        }
-        async function resolveShort(url, card, link) {
+        async function playArchive(card, url) {
           try {
-            let id = resolved.get(url)
-            if (!id) {
-              const response = await fetch("https://www.tiktok.com/oembed?url=" + encodeURIComponent(url))
-              if (!response.ok) return
-              const data = await response.json()
-              id = String(data.embed_product_id || "").match(/^\d{15,21}$/)?.[0] || String(data.html || "").match(/data-video-id="(\d{15,21})"/)?.[1]
-              if (!id) return
-              resolved.set(url, id)
-            }
-            if (card.isConnected) addPlayer(card, id, link)
+            const token = JSON.parse(localStorage.getItem("pocketbase_auth") || "{}").token
+            if (!token) return
+            const alias = new URL(url).pathname.split("/").filter(Boolean).pop()
+            if (!/^[\w-]{1,80}$/.test(alias)) return
+            const base = "https://cialdella-api.andygarcia.dev/api/tiktok/"
+            const response = await fetch(base + alias, {
+              headers: { Authorization: token },
+              redirect: "error",
+              cache: "no-store"
+            })
+            if (!response.ok || !card.isConnected) return
+            const ticket = await response.text()
+            if (!/^[\w-]{43}$/.test(ticket)) return
+            const video = document.createElement("video")
+            video.controls = true
+            video.playsInline = true
+            video.preload = "metadata"
+            video.style.cssText = "display:block;width:100%;max-height:75vh;border-radius:16px"
+            video.onerror = () => video.remove()
+            video.src = base + "play/" + ticket
+            card.prepend(video)
           } catch {}
         }
         function refreshVideos() {
@@ -547,7 +545,7 @@
           const grid = body.nextElementSibling
           if (!grid?.classList.contains("media-grid")) return
           grid.querySelectorAll(":scope > .tiktok-card").forEach(card => card.remove())
-          for (const [key, url] of posts) {
+          for (const url of posts.values()) {
             const card = document.createElement("div")
             card.className = "tiktok-card"
             card.style.cssText = "width:min(100%,360px);margin:12px auto;text-align:center;grid-column:1/-1"
@@ -556,10 +554,10 @@
             link.target = "_blank"
             link.rel = "noopener noreferrer"
             link.textContent = "Abrir en TikTok ↗"
-            card.append(link)
+            if (![...body.querySelectorAll("a[href]")].some(anchor => anchor.href.startsWith(url))) card.append(link)
+            else card.style.margin = "0"
             grid.append(card)
-            if (/^\d+$/.test(key)) addPlayer(card, key, link)
-            else resolveShort(url, card, link)
+            playArchive(card, url)
           }
         }
         new MutationObserver(refreshVideos).observe(app, { childList: true, subtree: true, characterData: true })

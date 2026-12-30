@@ -57,15 +57,26 @@ def main():
         links = published_links(token)
         failures = 0
         for link in sorted(links):
+            alias = link.rstrip("/").split("/")[-1]
+            if not re.fullmatch(r"[a-zA-Z0-9_-]{1,80}", alias):
+                continue
+            marker = Path(alias + ".id")
+            if marker.exists() and Path(marker.read_text() + ".mp4").is_file():
+                continue
             command = [
                 "yt-dlp", "--ignore-config", "--no-cache-dir", "--no-playlist",
-                "--download-archive", "saved.txt", "--max-filesize", "300M",
+                "--print", "after_move:%(id)s", "--no-simulate", "--max-filesize", "300M",
                 "--paths", "temp:.", "--output", "%(id)s.%(ext)s",
                 "--format", "best[ext=mp4]", "--no-overwrites", "--", link
             ]
             try:
-                subprocess.run(command, env=dict(PATH=os.environ["PATH"], HOME=os.getcwd(), TMPDIR=os.getcwd()),
-                               timeout=300, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                result = subprocess.run(command, env=dict(PATH=os.environ["PATH"], HOME=os.getcwd(), TMPDIR=os.getcwd()),
+                               timeout=300, check=True, stdout=subprocess.PIPE, text=True, stderr=subprocess.DEVNULL)
+                video = result.stdout.strip()
+                if not re.fullmatch(r"[0-9]{15,21}", video) or not Path(video + '.mp4').is_file():
+                    failures += 1
+                    continue
+                marker.write_text(video)
             except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
                 failures += 1
         print(f"Links checked: {len(links)}. Errors: {failures}")
