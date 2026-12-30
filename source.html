@@ -105,6 +105,22 @@
         color: var(--trim);
       }
       [data-fiesta]:not([data-fiesta="navidad"]) .gate-card::before { margin-bottom: 16px; }
+
+      .tiktok-card{width:min(100%,360px);margin:12px auto;grid-column:1/-1}
+      .tiktok-shell{position:relative;width:100%;aspect-ratio:9/16;max-height:75vh;margin:auto;border-radius:16px;overflow:hidden;background:linear-gradient(160deg,#2b2440,#171423);color:#fff}
+      .tiktok-shell video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;opacity:0;transition:opacity .25s}
+      .tiktok-shell.ready video{opacity:1}
+      .tiktok-skeleton{position:absolute;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:linear-gradient(110deg,#241f38 30%,#3a3158 50%,#241f38 70%);background-size:200% 100%;animation:tiktokShimmer 1.4s linear infinite;font-size:.95rem}
+      .tiktok-skeleton::before{content:"";width:54px;height:54px;border-radius:50%;border:4px solid #ffffff33;border-top-color:#fff;animation:tiktokSpin .8s linear infinite}
+      .tiktok-shell.ready .tiktok-skeleton,.tiktok-shell.failed .tiktok-skeleton{display:none}
+      @keyframes tiktokShimmer{to{background-position:-200% 0}}
+      @keyframes tiktokSpin{to{transform:rotate(360deg)}}
+      .tiktok-play{position:absolute;inset:0;margin:auto;width:72px;height:72px;border:0;border-radius:50%;background:#0009;color:#fff;font-size:30px;cursor:pointer;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+      .tiktok-shell.ready:not(.playing) .tiktok-play{display:flex}
+      .tiktok-fallback{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center}
+      .tiktok-shell.failed .tiktok-fallback{display:flex}
+      .tiktok-source{margin:8px 2px 0;font-size:.82rem;opacity:.75;overflow-wrap:anywhere;text-align:left}
+      .tiktok-jump{white-space:nowrap;font-weight:600}
       .winter-music { display:none }
       [data-fiesta="navidad"] .winter-music {
         position:fixed; z-index:40; right:max(8px,env(safe-area-inset-right));
@@ -338,6 +354,7 @@
         const Audio = window.AudioContext || window.webkitAudioContext;
         // Start enabled on every visit. Muting lasts until a full reload.
         let muted = false;
+        let videoPlaying = false;
         function sync() {
           const playing = audio?.state === "running";
           button.setAttribute("aria-pressed",String(playing));
@@ -356,7 +373,7 @@
           sync();
         }
         function start() {
-          if (!Audio || muted || document.hidden || root.dataset.fiesta !== "navidad") return;
+          if (!Audio || muted || videoPlaying || document.hidden || root.dataset.fiesta !== "navidad") return;
           if (!audio) {
             audio = new Audio();
             audio.onstatechange = sync;
@@ -369,8 +386,12 @@
           if (muted) stop(); else start();
         });
         function unlock(event) {
-          if (!button.contains(event.target) && audio?.state !== "running") start();
+          if (!button.contains(event.target) && !event.target.closest?.(".tiktok-shell") && audio?.state !== "running") start();
         }
+        document.addEventListener("cialdella:video-playing", event => {
+          videoPlaying = Boolean(event.detail);
+          if (videoPlaying) stop(); else start();
+        });
         for (const event of ["pointerdown","pointerup","touchend","click","keydown"]) {
           document.addEventListener(event, unlock, {capture:true, passive:true});
         }
@@ -496,68 +517,108 @@
     <script>
       (() => {
         const app = document.getElementById("app")
+        const active = new Set()
         let previous
-        let signature
-        async function playArchive(card, url) {
+        function music() {
+          document.dispatchEvent(new CustomEvent("cialdella:video-playing", { detail: active.size > 0 }))
+        }
+        async function loadArchive(card, url) {
+          const shell = card.querySelector(".tiktok-shell")
+          const video = shell.querySelector("video")
           try {
             const token = JSON.parse(localStorage.getItem("pocketbase_auth") || "{}").token
-            if (!token) return
+            if (!token) throw new Error("auth")
             const alias = new URL(url).pathname.split("/").filter(Boolean).pop()
-            if (!/^[\w-]{1,80}$/.test(alias)) return
+            if (!/^[\w-]{1,80}$/.test(alias)) throw new Error("alias")
             const base = "https://cialdella-api.andygarcia.dev/api/tiktok/"
             const response = await fetch(base + alias, {
-              headers: { Authorization: token },
-              redirect: "error",
-              cache: "no-store"
+              headers: { Authorization: token }, redirect: "error", cache: "no-store"
             })
-            if (!response.ok || !card.isConnected) return
+            if (!response.ok) throw new Error("ticket")
             const ticket = await response.text()
-            if (!/^[\w-]{43}$/.test(ticket)) return
-            const video = document.createElement("video")
-            video.controls = true
-            video.playsInline = true
-            video.preload = "metadata"
-            video.style.cssText = "display:block;width:100%;max-height:75vh;border-radius:16px"
-            video.onerror = () => video.remove()
+            if (!/^[\w-]{43}$/.test(ticket)) throw new Error("ticket")
+            if (!card.isConnected) return
+            video.preload = "auto"
             video.src = base + "play/" + ticket
-            card.prepend(video)
-          } catch {}
+            video.load()
+          } catch {
+            if (card.isConnected) shell.classList.add("failed")
+          }
         }
         function refreshVideos() {
           const body = app.querySelector("section.post-detail:not(.likes-detail):not(.restaurant-detail) > h3 + div")
-          if (!body) {
-            previous = null
-            return
-          }
+          if (!body) { previous = null; return }
+          const grid = body.nextElementSibling
+          if (!grid?.classList.contains("media-grid")) return
+          if (previous === body && grid.querySelector(":scope > .tiktok-card")) return
           const posts = new Map()
+          const pattern = /https:\/\/(?:(?:www|m)\.)?tiktok\.com\/@[\w.-]+\/video\/(\d{15,21})(?![\w-])|https:\/\/(?:(?:vm|vt)\.tiktok\.com\/|(?:www\.)?tiktok\.com\/t\/)([\w-]+)\/?/gi
           function collect(text) {
-            const pattern = /https:\/\/(?:(?:www|m)\.)?tiktok\.com\/@[\w.-]+\/video\/(\d{15,21})(?![\w-])|https:\/\/(?:(?:vm|vt)\.tiktok\.com\/|(?:www\.)?tiktok\.com\/t\/)([\w-]+)\/?/gi
-            for (const match of text.matchAll(pattern)) {
-              posts.set(match[1] || match[0], match[0])
-            }
+            for (const match of text.matchAll(pattern)) posts.set(match[1] || match[0], match[0])
           }
           for (const anchor of body.querySelectorAll("a[href]")) collect(anchor.getAttribute("href"))
           collect(body.innerText)
-          const next = JSON.stringify([...posts])
-          if (previous === body && signature === next) return
+          if (!posts.size) return
           previous = body
-          signature = next
-          const grid = body.nextElementSibling
-          if (!grid?.classList.contains("media-grid")) return
           grid.querySelectorAll(":scope > .tiktok-card").forEach(card => card.remove())
+          let index = 0
           for (const url of posts.values()) {
+            const id = "tiktok-video-" + (++index)
+            // Replace the raw link in the body with a jump to the player.
+            for (const anchor of body.querySelectorAll("a[href]")) {
+              if (anchor.href.startsWith(url)) {
+                const jump = document.createElement("a")
+                jump.className = "tiktok-jump"; jump.href = "#" + id; jump.textContent = "Ver abajo ↓"
+                anchor.replaceWith(jump)
+              }
+            }
+            const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT)
+            const textNodes = []
+            while (walker.nextNode()) if (walker.currentNode.nodeValue.includes(url)) textNodes.push(walker.currentNode)
+            for (const node of textNodes) {
+              const parts = node.nodeValue.split(url)
+              const fragment = document.createDocumentFragment()
+              parts.forEach((part, i) => {
+                fragment.append(part)
+                if (i < parts.length - 1) {
+                  const jump = document.createElement("a")
+                  jump.className = "tiktok-jump"; jump.href = "#" + id; jump.textContent = "Ver abajo ↓"
+                  fragment.append(jump)
+                }
+              })
+              node.replaceWith(fragment)
+            }
             const card = document.createElement("div")
-            card.className = "tiktok-card"
-            card.style.cssText = "width:min(100%,360px);margin:12px auto;text-align:center;grid-column:1/-1"
+            card.className = "tiktok-card"; card.id = id
+            const shell = document.createElement("div"); shell.className = "tiktok-shell"
+            const skeleton = document.createElement("div"); skeleton.className = "tiktok-skeleton"
+            skeleton.textContent = "Cargando vídeo…"
+            const video = document.createElement("video")
+            video.controls = true; video.playsInline = true; video.preload = "none"
+            const play = document.createElement("button")
+            play.className = "tiktok-play"; play.type = "button"; play.textContent = "▶"
+            play.setAttribute("aria-label", "Reproducir vídeo")
+            play.addEventListener("click", () => video.play().catch(() => {}))
+            const fallback = document.createElement("div"); fallback.className = "tiktok-fallback"
+            fallback.textContent = "No se pudo cargar el vídeo archivado."
+            video.addEventListener("loadeddata", () => shell.classList.add("ready"))
+            video.addEventListener("canplay", () => shell.classList.add("ready"))
+            video.addEventListener("play", () => { shell.classList.add("playing"); active.add(video); music() })
+            for (const event of ["pause", "ended", "error"]) video.addEventListener(event, () => {
+              shell.classList.remove("playing"); active.delete(video); music()
+              if (event === "error" && video.src) shell.classList.add("failed")
+            })
+            shell.append(video, skeleton, play, fallback)
+            const source = document.createElement("p"); source.className = "tiktok-source"
             const link = document.createElement("a")
-            link.href = url
-            link.target = "_blank"
-            link.rel = "noopener noreferrer"
-            link.textContent = "Abrir en TikTok ↗"
-            if (![...body.querySelectorAll("a[href]")].some(anchor => anchor.href.startsWith(url))) card.append(link)
-            else card.style.margin = "0"
+            link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = url
+            source.append("Fuente: ", link)
+            card.append(shell, source)
             grid.append(card)
-            playArchive(card, url)
+            // Fetch the ticket and preload only when near the viewport.
+            new IntersectionObserver((entries, observer) => {
+              if (entries.some(entry => entry.isIntersecting)) { observer.disconnect(); loadArchive(card, url) }
+            }, { rootMargin: "600px" }).observe(card)
           }
         }
         new MutationObserver(refreshVideos).observe(app, { childList: true, subtree: true, characterData: true })
