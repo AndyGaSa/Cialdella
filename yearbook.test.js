@@ -44,7 +44,7 @@ test("Shared journal, calendar boundaries and mixed media", () => {
   expect(JSON.stringify(stories)).not.toMatch(/SECRET|NEXT/);
   expect(stories[0].title).toBe("1");
   expect(stories.find((s) => s.k === "chart").series[0]).toBe(1);
-  expect(stories.find((s) => s.k === "mood").rows.length).toBe(2);
+  expect(stories.find((s) => s.k === "mood").tag).toBe("palabras que más hemos usado");
   for (const k of ["song", "photo", "video"]) expect(stories.find((s) => s.k === k).items.length).toBe(1);
 });
 
@@ -59,8 +59,8 @@ test("Quotes and laughter come verbatim from shared entries, with links back", (
   expect(find("first").title).toBe("“Hola buenas!”");
   expect(find("laugh").title).toBe("JAJAJAJAJAJA");
   expect(find("laugh").postId).toBe("p1");
-  expect(find("note").title).toBe("“Hoy estoy muy feliz de estar aquí.”");
-  expect(find("mood").rows).toEqual([["te quiero", 2]]);
+  expect(find("cry").title).toBe("innumerables");
+  expect(find("mood").rows[0]).toEqual(["quiero", 3]);
 });
 test("Count authors by final A: with A Andy, without A Fiona", () => {
   const posts = [

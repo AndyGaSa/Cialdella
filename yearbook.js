@@ -42,10 +42,12 @@ export function buildStories({ posts, visits, likes }, strip = plain) {
   const photos = [],
     movies = [],
     songs = [];
-  // Keep the spelling they actually used. Count posts, so a refrain in a
-  // single paragraph doesn't outweigh something that came up all year.
-  const sayings = new Map();
-  const feelings = [];
+  const wordFreq = new Map();
+  const stop = new Set(
+    "que los las una uno unos unas del con por para como pero más mas muy ya nos les esta este esto eso esa ese hay han has sido ser son era fue han tiene tener todo toda todos todas cuando donde quien también tambien porque pues así asi sin sobre entre hasta desde luego solo sola tan tanto mucha mucho muchas muchos otro otra otros otras mismo misma cada vez día dia días dias hoy ayer mañana manana noche casa".split(
+      " ",
+    ),
+  );
   const phrases =
     /(?:^|[^\p{L}\p{N}])((?:(?:te|t) (?:quiero|amo|echo de menos|extraño|adoro)|tqm|tkm|mi (?:amor|vida|niñ[oa]|cielo)|me (?:encantas|gustas)|buenos d[ií]as|buenas noches|juntitos|tucu tucu|no ligue|hola buenas|j{2,}|(?:j[aei]){2,}j?|(?:❤️|💗|💕|💖|🥹|😭|🫶|😂)+))(?![\p{L}\p{N}])/giu;
   let biggestLaugh = "",
@@ -67,6 +69,13 @@ export function buildStories({ posts, visits, likes }, strip = plain) {
     authors[author].posts++;
     authors[author].words += total;
     words += total;
+    for (const raw of body.toLocaleLowerCase("es").match(/[\p{L}][\p{L}'’-]*/gu) || []) {
+      const w = raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      if (w.length < 3 || stop.has(w) || /^j[aei]+j?$/.test(w)) continue;
+      const e = wordFreq.get(w) || { label: raw, n: 0 };
+      e.n++;
+      wordFreq.set(w, e);
+    }
     if (total > longest) {
       longest = total;
       longestPost = post;
@@ -75,22 +84,12 @@ export function buildStories({ posts, visits, likes }, strip = plain) {
       const first = (body.match(/^.*?[.!?](?=\s|$)/)?.[0] || body).trim();
       firstLine = first.length > 104 ? first.slice(0, 104).replace(/\s+\S*$/, "") + "…" : first;
     }
-    const feeling = body.match(
-      /(?:^|[.!?]\s+)((?:hoy |ahora |últimamente )?(?:me siento|estoy (?:muy |super |súper |tan )?(?:feliz|content[oa]|triste|nervios[oa]|ilusionad[oa])|me hace (?:mucha )?ilusión|echo de menos|te echo de menos)\s+[^.!?]{2,92}[.!?]+)(?=\s|$)/iu,
-    );
-    if (feeling && feeling[1] !== firstLine) feelings.push({ text: feeling[1], post, d });
-    const seen = new Set();
     for (const [, literal] of body.matchAll(phrases)) {
       const key = literal.toLocaleLowerCase("es");
       if (/^j/i.test(key) && !key.startsWith("junt") && literal.length > biggestLaugh.length) {
         biggestLaugh = literal;
         laughPost = post;
       }
-      if (seen.has(key) || literal.length > 22) continue;
-      seen.add(key);
-      const entry = sayings.get(key) || { label: literal, n: 0 };
-      entry.n++;
-      sayings.set(key, entry);
     }
     const track = /spotify|canci[oó]n|canciones|playlist|m[uú]sica|escuchando|banda sonora|open\.spotify/i;
     for (const media of post.media || []) {
@@ -110,15 +109,14 @@ export function buildStories({ posts, visits, likes }, strip = plain) {
   }
   const max = Math.max(...series);
   const peak = months[series.indexOf(max)];
-  const top = Array.from(sayings.values())
+  const top = Array.from(wordFreq.values())
     .filter((r) => r.n >= 2 || journal.length === 1)
-    .sort((a, b) => b.n - a.n)
-    .slice(0, 4);
+    .sort((a, b) => b.n - a.n || a.label.localeCompare(b.label, "es"))
+    .slice(0, 5);
   const dinners = visits.filter((v) => day(v.visit_date || v.created).startsWith("2026-"));
   const loved = likes.filter((l) => day(l.created).startsWith("2026-"));
   const first = journal[0];
   const firstDate = day(first.created_at);
-  const note = feelings.at(-1);
   const result = [
     {
       k: "diary",
@@ -171,17 +169,16 @@ export function buildStories({ posts, visits, likes }, strip = plain) {
     },
     top.length && {
       k: "mood",
-      tag: "en cuántos posts lo pusimos",
+      tag: "palabras que más hemos usado",
       title: "muy de nosotros",
       rows: top.map((t) => [t.label, t.n]),
     },
-    note && {
-      k: "note",
-      tag: Number(note.d.slice(8)) + " de " + months[Number(note.d.slice(5, 7)) - 1],
-      title: "“" + note.text + "”",
-      copy: note.post.title,
-      postId: note.post.id,
-      link: "seguir leyendo",
+    {
+      k: "cry",
+      tag: "veces q Andy ha llorado leyéndote",
+      title: "innumerables",
+      line: "Andy no ha querido que lo sepas 🙈",
+      copy: "ese número queda entre nosotros",
     },
     biggestLaugh.length >= 10 && {
       k: "laugh",

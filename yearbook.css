@@ -720,3 +720,15 @@ body:has(.yr-link) .page--journal .content {
   transform: translateX(-50%) rotate(-4deg);
   box-shadow: 0 1px 2px #0002;
 }
+
+.yr[data-kind="cry"] {
+  --bg: #fff2df;
+  --pop: var(--berry);
+}
+.yr[data-kind="cry"] h2 {
+  color: var(--pop);
+  text-decoration: line-through;
+  text-decoration-thickness: 0.09em;
+  transform: rotate(-3deg);
+  margin: 2dvh 0;
+}
