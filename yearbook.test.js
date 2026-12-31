@@ -60,6 +60,8 @@ test("Quotes and laughter come verbatim from shared entries, with links back", (
   const stories = buildStories({ posts, visits: [], likes: [] }, (s) => s);
   const find = (k) => stories.find((s) => s.k === k);
   expect(find("first").title).toBe("“Hola buenas!”");
+  expect(find("first").tag).toBe("así empezó todo JJjJJjJJJ");
+  expect(find("first").links).toEqual([{ postId: "p0", label: "leer tu primer post" }]);
   expect(find("laugh").title).toBe("JAJAJAJAJAJA");
   expect(find("laugh").postId).toBe("p1");
   expect(find("cry").title).toBe("innumerables");
@@ -80,6 +82,14 @@ test("Count authors by final A: with A Andy, without A Fiona", () => {
   ]);
   expect(slide.title).toBe("yo, Andy");
   expect(slide.copy).toBe("contado por la A final: con A, Andy; sin A, Fio");
+  const first = buildStories(
+    { posts: posts.map((post, i) => ({ ...post, id: "a" + i })), visits: [], likes: [] },
+    (s) => s,
+  ).find((s) => s.k === "first");
+  expect(first.links).toEqual([
+    { postId: "a0", label: "leer tu primer post" },
+    { postId: "a2", label: "leer mi primer post" },
+  ]);
 });
 
 test("Videos count stored, external poem and TikTok body links; photos reorder 8 March then photo 9", () => {

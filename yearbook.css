@@ -660,16 +660,45 @@ body:has(.yr-link) .page--journal .content {
 .yr[data-kind="first"] .yr-page {
   padding-top: clamp(120px, 24dvh, 220px);
 }
+/* Notebook clipping: torn, uneven edges over ruled paper, never a neat square. */
 .yr .yr-cosials {
   position: absolute;
-  top: 0;
-  right: 0;
-  width: min(42vw, 190px);
+  top: -4px;
+  right: -6px;
+  width: min(46vw, 205px);
   margin: 0;
-  padding: 7px 7px 9px;
-  background: #fff9e8;
-  transform: rotate(4deg);
-  box-shadow: 4px 5px var(--pop);
+  padding: 12px 11px 10px 15px;
+  background:
+    linear-gradient(90deg, transparent 0 10px, #e88ca355 10px 11px, transparent 11px),
+    repeating-linear-gradient(#fff9e8 0 17px, #b9cbe855 17px 18px);
+  transform: rotate(-3deg);
+  filter: drop-shadow(4px 5px 0 var(--pop));
+  clip-path: polygon(
+    3% 2%,
+    18% 0,
+    34% 3%,
+    52% 1%,
+    68% 4%,
+    84% 1%,
+    97% 4%,
+    100% 16%,
+    98% 31%,
+    100% 47%,
+    97% 63%,
+    100% 79%,
+    96% 94%,
+    82% 100%,
+    66% 97%,
+    49% 100%,
+    33% 96%,
+    17% 99%,
+    4% 95%,
+    0 82%,
+    3% 66%,
+    0 49%,
+    2% 33%,
+    0 17%
+  );
   z-index: 1;
 }
 .yr .yr-cosials a {
@@ -681,17 +710,43 @@ body:has(.yr-link) .page--journal .content {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 3/2;
+  aspect-ratio: 4/3;
   object-fit: cover;
   background: #25122a;
+  transform: rotate(1.2deg);
+  clip-path: polygon(
+    1% 4%,
+    22% 0,
+    45% 3%,
+    71% 0,
+    96% 3%,
+    100% 22%,
+    97% 48%,
+    100% 74%,
+    95% 97%,
+    70% 100%,
+    43% 96%,
+    18% 100%,
+    2% 94%,
+    0 68%,
+    3% 40%,
+    0 18%
+  );
 }
 .yr .yr-cosials figcaption {
-  padding: 7px 2px 0;
+  padding: 8px 2px 1px;
   font-size: 0.72em;
   font-weight: 700;
   letter-spacing: -0.02em;
   text-align: center;
   white-space: normal;
+  transform: rotate(-1.4deg);
+}
+.yr .yr-reads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
 }
 
 .yr .yr-tape-note {

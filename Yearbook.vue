@@ -73,8 +73,8 @@ function close(){
   slides.value=[]; slide.value=-1;frame.value=0;error.value="";loading.value=false;
   playing.value=false;resume=false;
 }
-function readPost(){
-  const article=posts.get(photo.value?.postId||current.value?.postId);
+function readPost(id){
+  const article=posts.get(typeof id==="string"?id:photo.value?.postId||current.value?.postId);
   if(!article || !eligible())return;
   clearTimeout(timer);
   const video=modal.value.querySelector("video");
@@ -249,7 +249,10 @@ onBeforeUnmount(()=>{
         </div>
       </template>
       <p class="yr-copy" v-if="current.copy">{{current.copy}}</p>
-      <button v-if="current.postId" type="button" class="yr-read" @click="readPost">{{current.link}} ↗</button>
+      <div v-if="current.links" class="yr-reads">
+        <button v-for="link in current.links" :key="link.postId" type="button" class="yr-read" @click="readPost(link.postId)">{{link.label}} ↗</button>
+      </div>
+      <button v-else-if="current.postId" type="button" class="yr-read" @click="readPost">{{current.link}} ↗</button>
     </section>
     <footer>
       <button type="button" v-if="!current" class="yr-primary" :disabled="loading" @click="begin"><svg v-if="!loading&&!error" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3l15 9-15 9z" fill="currentColor"/></svg>{{loading?'abriendo el diario…':error?'volver a intentar':'dale con música'}}</button>

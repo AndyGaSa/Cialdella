@@ -53,6 +53,7 @@ export function buildStories({ posts, visits, likes, wishlist = [] }, strip = pl
   let biggestLaugh = "",
     laughPost,
     firstLine = "";
+  const firstByAuthor = {};
   let words = 0,
     longest = 0,
     longestPost;
@@ -67,6 +68,7 @@ export function buildStories({ posts, visits, likes, wishlist = [] }, strip = pl
       /(?:^|\s)A[.!?…]*$/.test((post.title || "").trim()) || /(?:^|\s)A[.!?…]*$/.test(body.trim());
     const author = signedA ? "andy" : "fiona";
     authors[author].posts++;
+    firstByAuthor[author] ??= post;
     authors[author].words += total;
     words += total;
     for (const raw of body.toLocaleLowerCase("es").match(/[\p{L}][\p{L}'’-]*/gu) || []) {
@@ -155,12 +157,14 @@ export function buildStories({ posts, visits, likes, wishlist = [] }, strip = pl
     },
     firstLine && {
       k: "first",
-      tag: "así empezó todo JJ",
+      tag: "así empezó todo JJjJJjJJJ",
       title: "“" + firstLine + "”",
       copy:
         first.title + " · " + Number(firstDate.slice(8)) + " de " + months[Number(firstDate.slice(5, 7)) - 1],
-      postId: first.id,
-      link: "leer la primera del año",
+      links: [
+        firstByAuthor.fiona && { postId: firstByAuthor.fiona.id, label: "leer tu primer post" },
+        firstByAuthor.andy && { postId: firstByAuthor.andy.id, label: "leer mi primer post" },
+      ].filter(Boolean),
     },
     {
       k: "chart",
