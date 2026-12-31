@@ -945,55 +945,138 @@ body:has(.yr-link) .page--journal .content {
   content: none;
 }
 .yr-tucutus {
-  order: 5;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  width: 100%;
-  max-width: 440px;
-  margin: auto auto 0;
-  padding: 10px 0;
-  gap: clamp(6px, 1.5dvh, 16px) 0;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
   pointer-events: none;
-  text-align: center;
+  z-index: 1;
+  container-type: inline-size;
 }
 .yr-tucutus span {
+  position: absolute;
+  left: var(--x);
+  bottom: var(--y);
   color: var(--rose);
-  font-weight: 780;
-  font-size: clamp(15px, 4.6vw, 22px);
-  letter-spacing: -0.04em;
-  --r: -7deg;
-  animation: yr-tucutu 0.65s cubic-bezier(0.2, 1.4, 0.4, 1) both;
-  animation-delay: calc(var(--i) * 0.42s);
-}
-.yr-tucutus span:nth-child(even) {
-  --r: 6deg;
-  color: var(--lemon);
-  font-size: clamp(17px, 5.5vw, 27px);
+  font-weight: 820;
+  font-size: 8.5cqw;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+  animation: yr-tucutu 1s cubic-bezier(0.2, 1.18, 0.4, 1) both;
+  animation-delay: calc(0.8s + var(--i) * 0.49s);
 }
 .yr-tucutus span:nth-child(3n) {
-  --r: -3deg;
-  align-self: end;
+  color: var(--lemon);
+  font-size: 10cqw;
 }
-.yr[data-kind="words"] .yr-page > * {
+.yr-tucutus span:nth-child(5n) {
+  color: var(--ink);
+  font-size: 9.2cqw;
+}
+.yr-tucutus.paused span {
+  animation-play-state: paused;
+}
+.yr[data-kind="words"] .yr-page > :not(.yr-tucutus) {
   flex-shrink: 0;
+}
+.yr[data-kind="words"] .yr-read {
+  position: relative;
+  z-index: 2;
+  background: var(--bg);
 }
 @keyframes yr-tucutu {
   from {
     opacity: 0;
-    transform: scale(0.12) rotate(var(--r, 0deg));
+    transform: translate(-50%, 100%) scale(0.65) rotate(var(--r));
   }
   to {
-    opacity: 0.92;
-    transform: scale(1) rotate(var(--r, 0deg));
+    opacity: 1;
+    transform: translate(-50%, 0) rotate(var(--r));
+  }
+}
+.yr .yr-topwords b.yr-amor {
+  position: relative;
+  display: inline-block;
+  color: #d51b50;
+  transform-origin: left center;
+  animation: yr-beat 1.5s ease-in-out 2;
+}
+.yr-hearts {
+  position: absolute;
+  left: 100%;
+  top: 0;
+  margin-left: 0.25em;
+  pointer-events: none;
+}
+.yr-hearts i {
+  position: absolute;
+  font-style: normal;
+  font-size: 0.84em;
+  animation: yr-float 1.8s ease-out both;
+  --drift: 0.5em;
+}
+.yr-hearts i:nth-child(2) {
+  --drift: -0.5em;
+  animation-delay: 0.22s;
+  font-size: 0.6em;
+}
+.yr-hearts i:last-child {
+  animation-delay: 0.42s;
+  font-size: 0.7em;
+  --drift: 1.2em;
+}
+.yr-hearts::after {
+  content: "♥";
+  font-size: 0.68em;
+  animation: yr-appear 0.4s 1.3s both;
+}
+@keyframes yr-beat {
+  0%,
+  50%,
+  100% {
+    transform: scale(1);
+  }
+  12% {
+    transform: scale(1.15);
+  }
+  25% {
+    transform: scale(1.04);
+  }
+  34% {
+    transform: scale(1.1);
+  }
+}
+@keyframes yr-float {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), -2.2em) rotate(15deg);
+  }
+}
+@keyframes yr-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .yr-tucutus span {
+  .yr-tucutus span,
+  .yr-hearts i {
+    display: none;
+  }
+  .yr .yr-topwords b.yr-amor,
+  .yr-hearts::after {
     animation: none;
-    opacity: 0.92;
   }
 }
-
 /* Cry slide: a charcoal-pencil number scribbled out above, unreadable. */
 .yr-scribble {
   position: relative;
@@ -1878,4 +1961,29 @@ body:has(.yr-link) .page--journal .content {
   .yr[data-kind="video"] figure video {
     height: 30dvh;
   }
+}
+
+html:root .post-grid .post-card.yr-annual {
+  background: linear-gradient(120deg, #f8e6f3, #f1dcf8);
+  border: 1px solid #e4bfdc;
+  color: #652148;
+  padding-right: 80px;
+}
+html:root .post-grid .post-card.yr-annual::after,
+html:root .post-grid .post-card.yr-annual .date::before {
+  content: none;
+}
+.yr-annual .excerpt,
+.yr-annual .date {
+  color: #783c65;
+}
+.post-card.yr-annual .yr-orchid {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  width: 76px;
+  height: auto;
+  transform: translateY(-50%) rotate(12deg);
+  filter: drop-shadow(1px 5px 4px #8130542b);
+  pointer-events: none;
 }

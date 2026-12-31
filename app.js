@@ -75,6 +75,7 @@ export default {
       view: "list",
       currentPost: null,
       currentUserId: "",
+      journalPhoto: "",
       editor: {
         title: "",
         body: "",
@@ -169,6 +170,23 @@ export default {
     }
   },
   watch: {
+    async currentUserId(id) {
+      this.journalPhoto = "";
+      if (!id) return;
+      try {
+        const entry = await backend.getPost("vv9ynwdp9rl22at");
+        const dinner = entry.media.filter((item) => item.type === "image")[1];
+        if (
+          this.currentUserId === id &&
+          entry.status === "published" &&
+          dinner?.path &&
+          dinner.url !== dinner.external_url
+        )
+          this.journalPhoto = dinner.url;
+      } catch {
+        // Keep the lilies when the protected photo is unavailable.
+      }
+    },
     gateUnlocked(next) {
       if (next) {
         this.initializeApp();

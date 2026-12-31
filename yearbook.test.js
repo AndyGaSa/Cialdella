@@ -196,3 +196,20 @@ test("The diary keeps Wrapped after the Madrid reveal and only Andy can preview 
   expect(canView("fiona", midnight - 1, "#wrapped-test")).toBe(false);
   expect(canView("andy", midnight - 1, "#wrapped-test")).toBe(true);
 });
+
+test("The portrait opens the reel even when earlier photos are added", () => {
+  const media = ["a", "b", "reflection"].map((url) => ({ type: "image", url }));
+  const post = {
+    id: "fqu1or4n37rrfnz",
+    created_at: "2026-02-21",
+    title: "foto",
+    body: "hola",
+    status: "published",
+    media,
+  };
+  const story = buildStories(
+    { posts: [{ ...post, id: "other", media: media.slice(0, 2) }, post], visits: [], likes: [] },
+    String,
+  ).find((s) => s.k === "photo");
+  expect(story.items[story.startIndex].url).toBe("reflection");
+});

@@ -145,7 +145,7 @@ export default { ...app, components: { PasswordField, Yearbook } };
         <aside class="sidebar" v-if="!isMobile || view !== 'detail'">
         <a class="brand brand-link" :class="{ 'brand-compact': view !== 'list' && (isMobile || view !== 'detail') }" href="#" aria-label="Cialdella, volver al inicio" @click.prevent="view = 'list'; loadPosts(); scrollToTop()">
           <div class="brand-mark">
-            <img v-if="view === 'list' || (!isMobile && view === 'detail')" class="brand-photo" src="assets/lirios.jpeg" alt="foto de fiona" decoding="async" />
+            <img v-if="view === 'list' || (!isMobile && view === 'detail')" class="brand-photo" :src="journalPhoto || 'assets/lirios.jpeg'" :alt="journalPhoto ? 'Una cena juntos' : 'Lirios'" :style="journalPhoto ? { objectPosition: '50% 66%' } : null" @error="journalPhoto=''" decoding="async" />
           </div>
           <div class="brand-text">
             <h1>CIALDELLA</h1>

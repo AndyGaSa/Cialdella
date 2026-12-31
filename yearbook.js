@@ -149,6 +149,8 @@ export function buildStories({ posts, visits, likes, wishlist = [] }, strip = pl
     ...[ninth, mar8].filter(Boolean),
     ...photos.filter((item) => item !== mar8 && item !== ninth),
   ];
+  // The train-window portrait is the third image in its entry.
+  const portrait = photos.filter((item) => item.postId === "fqu1or4n37rrfnz")[2];
   const max = Math.max(...series);
   const peak = months[series.indexOf(max)];
   const top = Array.from(wordFreq.values())
@@ -240,6 +242,7 @@ export function buildStories({ posts, visits, likes, wishlist = [] }, strip = pl
       title: "nuestro museo del Prado personal",
       line: orderedPhotos.length === 1 ? "1 fotito" : orderedPhotos.length + " fotitos",
       items: orderedPhotos,
+      startIndex: Math.max(0, orderedPhotos.indexOf(portrait)),
     },
     movies.length && {
       k: "video",

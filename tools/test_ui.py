@@ -40,6 +40,7 @@ def exercise(browser, width, height, reduced='no-preference'):
         elif u.path.endswith('/posts/records'):
             q=parse_qs(u.query); p=int(q.get('page',['1'])[0]); n=int(q['perPage'][0]); requests.append((p,n))
             data={'page':p,'perPage':n,'totalItems':len(posts),'totalPages':math.ceil(len(posts)/n),'items':posts[(p-1)*n:p*n]}
+        elif u.path.endswith('/posts/records/vv9ynwdp9rl22at'): data=dict(posts[0],media=[],media_files=[])
         elif '/posts/records/' in u.path:
             data=next(post for post in posts if post['id']==u.path.split('/')[-1])
         elif 'files/token' in u.path: data={'token':token}

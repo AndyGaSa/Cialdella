@@ -114,7 +114,10 @@ function tick(){
 }
 function open(){
   if(!eligible()||!modal.value||modal.value.open)return;
-  modal.value.showModal();shown.value=true;loadAudio();
+  modal.value.showModal();shown.value=true;
+  const portrait=new Image();
+  portrait.src="assets/carlota-2026.jpg";
+  loadAudio();
   try{localStorage.setItem(introKey,"1");}catch {}
 }
 function close(){
@@ -207,9 +210,9 @@ function again(){
 function go(i){
   if(reading.value||i<0||i>=slides.value.length)return;
   slide.value=i;
-  // Photos start on photo 9, then shuffle.
   previous.value="";ready.value=false;
-  frame.value=current.value.k==="video" && current.value.items.length>1?1:0;
+  frame.value=current.value.k==="photo" ? current.value.startIndex :
+    current.value.k==="video" && current.value.items.length>1 ? 1 : 0;
   shuffled=false;failed.value=false;schedule();
 }
 function move(delta){
@@ -258,7 +261,7 @@ onBeforeUnmount(()=>{
   <div class="date">31 de diciembre de 2026</div>
   <h3>Tú y yo · Wrapped 2026</h3>
   <p class="excerpt">{{replay?"Volver a ver nuestro año":"Ver nuestro año"}} ↗</p>
-  <span class="seal seal--pink" aria-hidden="true">✳</span>
+  <img class="yr-orchid" src="assets/orquidea-2026.png" alt="" width="84" height="84">
 </article>
 <Teleport to="body">
 <button class="yr-link" type="button" v-if="active && !shown && !canOffer && slides.length" @click="open">
@@ -289,11 +292,11 @@ onBeforeUnmount(()=>{
       <p class="yr-tag">{{current.tag}}</p>
       <figure v-if="current.k==='first'" class="yr-cosials">
         <a href="https://carlottacosials.blogspot.com/" target="_blank" rel="noopener noreferrer" aria-label="Blog de Carlota Cosials">
-          <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEj_TNVBKnLUbT54ktpdxVmmGfopEyMLZGMssKQfUGNQPUcGxZgGRaJxzOByA69W1L5P71yog7DWT9euutE6XMRo774rK9cATt78zMMxBqlwm8aDv6P8TueqDNlFR0cWz2yMZRBbuTYdH1o/w640-h432/carlotta_cosials+2021.JPG" alt="Carlota Cosials" loading="eager" decoding="async">
+          <img src="assets/carlota-2026.jpg" fetchpriority="high" alt="Carlota Cosials" loading="eager" decoding="async">
           <figcaption>Carlota Cosials · COSIALS ↗</figcaption>
         </a>
       </figure>
-      <div v-if="current.k==='words'" class="yr-tucutus" aria-hidden="true"><span v-for="i in 9" :key="i" :style="{'--i':i}">tucutú</span></div>
+      <div v-if="current.k==='words'" class="yr-tucutus" :class="{paused}" aria-hidden="true"><span v-for="(_,i) in 96" :key="i" :style="{'--i':i,'--x':((i*3+Math.floor(i/4))%4)*25+12.5+'%','--y':Math.floor(i/4)*4.25+2+'%','--r':((i*13)%25-12)+'deg'}">tucutú</span></div>
       <div v-if="current.k==='cry'" class="yr-scribble" aria-hidden="true">
         <span>999</span>
         <svg viewBox="0 0 196 88" class="yr-ink">
@@ -335,7 +338,7 @@ onBeforeUnmount(()=>{
         </div>
       </div>
       <div v-if="current.rows" class="yr-rows" :class="{'yr-topwords':current.k==='mood'}">
-        <div v-for="([label,n],i) in current.rows" :key="i" :class="{'yr-pending':current.k==='mood'&&!typed[i]?.started}"><small>0{{i+1}}</small><b v-if="current.k==='mood'" :aria-label="label">{{typed[i]?.text}}<span v-if="typed[i]?.started&&!typed[i]?.done" class="yr-caret" aria-hidden="true">▌</span></b><b v-else>{{label}}</b><strong :class="{'yr-pending':current.k==='mood'&&!typed[i]?.done}">{{n}}</strong></div>
+        <div v-for="([label,n],i) in current.rows" :key="i" :class="{'yr-pending':current.k==='mood'&&!typed[i]?.started}"><small>0{{i+1}}</small><b v-if="current.k==='mood'" :aria-label="label" :class="{'yr-amor':label.toLowerCase()==='amor' && typed[i]?.done}">{{typed[i]?.text}}<span v-if="label.toLowerCase()==='amor' && typed[i]?.done" class="yr-hearts" aria-hidden="true"><i v-for="j in 3" :key="j">♥</i></span><span v-if="typed[i]?.started&&!typed[i]?.done" class="yr-caret" aria-hidden="true">▌</span></b><b v-else>{{label}}</b><strong :class="{'yr-pending':current.k==='mood'&&!typed[i]?.done}">{{n}}</strong></div>
       </div>
       <p v-if="current.k==='song'" class="yr-song-note">quizás me he saltado alguna 🙈</p>
       <template v-if="photo">
