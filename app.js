@@ -917,6 +917,11 @@ export default {
       this.view = "likes";
       await this.loadLikes(person);
     },
+    async goWishlist() {
+      this.view = "restaurants";
+      this.restaurantTab = "wishlist";
+      await this.loadWishlist();
+    },
     async goRestaurantsList() {
       this.view = "restaurants";
       this.restaurantTab = "visited";

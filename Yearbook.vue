@@ -4,6 +4,7 @@ import {backend} from "./backend.js";
 import {buildStories, canView, readerText} from "./yearbook.js";
 
 const props=defineProps({user:String,canOffer:Boolean});
+const emit=defineEmits(["wishlist"]);
 const active=ref(false), modal=ref(null), audio=ref(null), slides=ref([]), slide=ref(-1), frame=ref(0);
 const failed=ref(false), error=ref(""), loading=ref(false), playing=ref(false), paused=ref(false);
 const current=computed(()=>slides.value[slide.value]);
@@ -74,6 +75,14 @@ function close(){
   posts.clear();modal.value?.close();shown.value=false;replay.value=true;
   slides.value=[]; slide.value=-1;frame.value=0;error.value="";loading.value=false;
   playing.value=false;resume=false;
+}
+function goWishlist(){
+  // Excursion to the real wishlist section: keep slides/slide so
+  // "volver al Wrapped" returns to this exact slide.
+  clearTimeout(timer);audio.value?.pause();
+  reader.value?.close();reading.value=null;
+  modal.value?.close();shown.value=false;replay.value=true;
+  emit("wishlist");
 }
 function readPost(id){
   const article=posts.get(typeof id==="string"?id:photo.value?.postId||current.value?.postId);
@@ -258,6 +267,7 @@ onBeforeUnmount(()=>{
         <div v-for="([label,n],i) in current.wishRows" :key="i"><b>{{label}}</b><span>{{n}}</span></div>
         <p v-if="current.wishRows.length">he añadido uno q te va a encantar 🙈</p>
         <p v-else>aún por añadir, en 2027</p>
+        <button type="button" class="yr-wish-btn" @click="goWishlist">ver la wishlist ♡</button>
       </div>
       <p class="yr-copy" v-if="current.copy">{{current.copy}}</p>
       <div v-if="current.links" class="yr-reads">
