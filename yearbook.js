@@ -133,7 +133,7 @@ export function buildStories({ posts, visits, likes }, strip = plain) {
     },
     firstLine && {
       k: "first",
-      tag: "¿te acuerdas de esto?",
+      tag: "así empezó todo JJ",
       title: "“" + firstLine + "”",
       copy:
         first.title + " · " + Number(firstDate.slice(8)) + " de " + months[Number(firstDate.slice(5, 7)) - 1],

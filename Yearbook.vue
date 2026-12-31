@@ -170,8 +170,15 @@ onBeforeUnmount(()=>{
     </section>
     <section v-else :key="current.k" class="yr-page" aria-live="polite">
       <p class="yr-tag">{{current.tag}}</p>
+      <figure v-if="current.k==='first'" class="yr-cosials">
+        <a href="https://carlottacosials.blogspot.com/" target="_blank" rel="noopener noreferrer" aria-label="Blog de Carlota Cosials">
+          <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEj_TNVBKnLUbT54ktpdxVmmGfopEyMLZGMssKQfUGNQPUcGxZgGRaJxzOByA69W1L5P71yog7DWT9euutE6XMRo774rK9cATt78zMMxBqlwm8aDv6P8TueqDNlFR0cWz2yMZRBbuTYdH1o/w640-h432/carlotta_cosials+2021.JPG" alt="Carlota Cosials" loading="eager" decoding="async">
+          <figcaption>Carlota Cosials · COSIALS ↗</figcaption>
+        </a>
+      </figure>
       <h2>{{current.title}}</h2>
       <h3 v-if="current.line">{{current.line}}</h3>
+      <div v-if="current.k==='chart'" class="yr-tape-note" aria-hidden="true">a ver si escribimos un poquito más 🙈</div>
       <div v-if="current.byline" class="yr-authors">
         <div v-for="field in ['words','posts']" :key="field">
           <strong>{{field==='words'?'palabras':'posts'}}</strong>
