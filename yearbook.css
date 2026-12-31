@@ -274,7 +274,8 @@ body:has(.yr[open]) {
   color: var(--pop);
 }
 .yr[data-kind="words"] h2 {
-  font-size: clamp(52px, min(20vw, 11dvh), 98px);
+  font-size: clamp(36px, min(12vw, 8dvh), 62px);
+  white-space: nowrap;
   color: var(--pop);
 }
 .yr:is([data-kind="words"], [data-kind="end"]) .yr-shell:before {
@@ -930,10 +931,8 @@ body:has(.yr-link) .page--journal .content {
   content: none;
 }
 .yr-chulita {
-  vertical-align: super;
-  margin-left: 0.14em;
   color: #fff;
-  font-size: 0.26em;
+  font-size: 1em;
   font-weight: 780;
   letter-spacing: -0.02em;
   white-space: nowrap;
