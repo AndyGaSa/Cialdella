@@ -177,13 +177,13 @@ export function buildStories({ posts, visits, likes, wishlist = [] }, strip = pl
       k: "authors",
       tag: "quién ha escrito más??",
       title:
-        authors.fiona.words === authors.andy.words
+        (authors.fiona.words === authors.andy.words
           ? "empate"
           : authors.fiona.words > authors.andy.words
             ? "tú, Fio"
-            : "yo, Andy",
+            : "yo, Andy") + " 😏",
       byline: Object.values(authors),
-      copy: "contado por la A final: con A, Andy; sin A, Fio",
+      copy: "contado por la A final, y siendo generoso: a veces se me olvida firmar 🙈 · los borradores no cuentan, a ver si los subimos",
     },
     words && {
       k: "words",
