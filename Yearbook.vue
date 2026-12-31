@@ -77,7 +77,7 @@ async function begin(){
   if(audio.value.paused)sound();
   error.value="";loading.value=true;
   try{
-    const data=await backend.yearbook();
+    const data=await backend.yearbook(testMode());
     if(attempt!==id)return;
     if(!eligible())return close();
     slides.value=buildStories(data);

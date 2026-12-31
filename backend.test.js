@@ -463,3 +463,14 @@ test("Wishlist creates for signed-in owner and exposes profiles distinctly", asy
   expect((await api.listRestaurantWishlist()).some((item) => item.id === b.id)).toBe(false);
   expect(pb.calls.some((call) => call[0].startsWith("restaurants."))).toBe(false);
 });
+
+test("Yearbook: Fiona always, Andy only in preview, others never", async () => {
+  const pb = fakePocketBase({ posts: [], restaurants: [], likes: [] });
+  const api = createBackend(pb);
+  await expect(api.yearbook()).rejects.toThrow("Sesión caducada");
+  expect((await api.yearbook(true)).posts).toEqual([]);
+  pb.authStore.record = { id: "userfiona000001", person_key: "fiona" };
+  expect((await api.yearbook()).posts).toEqual([]);
+  pb.authStore.record = { id: "archive00000001", person_key: "archive" };
+  await expect(api.yearbook(true)).rejects.toThrow("Sesión caducada");
+});

@@ -321,9 +321,10 @@ export function createBackend(pb) {
 
     listPosts,
 
-    async yearbook() {
+    async yearbook(preview = false) {
       const userId = pb.authStore.record?.id;
-      if (!userId || !pb.authStore.isValid || pb.authStore.record?.person_key !== "fiona")
+      const personKey = pb.authStore.record?.person_key;
+      if (!userId || !pb.authStore.isValid || !(personKey === "fiona" || (preview && personKey === "andy")))
         throw new Error("Sesión caducada");
       const [posts, token, visits, likes] = await Promise.all([
         pb.collection("posts").getFullList({
