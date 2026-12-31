@@ -133,3 +133,27 @@ test("Videos count stored, external poem and TikTok body links; photos start on 
   expect(photo.items.slice(0, 2).map((i) => i.url)).toEqual(["p9", "mar8"]);
   expect(photo.items.length).toBe(11);
 });
+
+import { typedRows, typedDuration } from "./yearbook.js";
+test("Top words type letter by letter, every row gets its letters", () => {
+  const rows = [
+    ["quiero", 9],
+    ["tucutú", 7],
+    ["mucho", 5],
+  ];
+  // Nothing before the start delay.
+  expect(typedRows(rows, 0).map((r) => r.text)).toEqual(["", "", ""]);
+  // First word types, second still pending (no border/count without letters).
+  const early = typedRows(rows, 450 + 160 * 2);
+  expect(early[0].text).toBe("qui");
+  expect(early[1]).toEqual({ text: "", started: false, done: false });
+  // Second word really types its letters, not just colour/number.
+  const secondStart = 450 + 6 * 160 + 550;
+  expect(typedRows(rows, secondStart).map((r) => r.text)).toEqual(["quiero", "t", ""]);
+  expect(typedRows(rows, secondStart + 160 * 3)[1].text).toBe("tucu");
+  expect(typedRows(rows, secondStart + 160 * 3)[0].done).toBe(true);
+  // At the end every word is complete.
+  const end = typedRows(rows, typedDuration(rows));
+  expect(end.map((r) => r.text)).toEqual(["quiero", "tucutú", "mucho"]);
+  expect(end.every((r) => r.done)).toBe(true);
+});

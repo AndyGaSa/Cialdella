@@ -190,7 +190,7 @@ export function buildStories({ posts, visits, likes, wishlist = [] }, strip = pl
       tag: "entre tú y yo hemos escrito",
       title: number.format(words),
       line: words === 1 ? "palabra" : "palabras",
-      copy: "solo en «" + longestPost.title + "» hay " + number.format(longest),
+      copy: "solo en «" + longestPost.title + "» hay " + number.format(longest) + " chulita 😏",
       postId: longestPost.id,
       link: "a ver qué contamos",
     },
@@ -276,4 +276,21 @@ export function buildStories({ posts, visits, likes, wishlist = [] }, strip = pl
     },
   ];
   return result.filter(Boolean);
+}
+
+// Top-words typing, driven by JS so every letter really appears (the old
+// CSS-only animation left later rows with border/colour/count but no letters
+// on iPhone). One word at a time, letter by letter, then a short pause.
+export function typedRows(rows, elapsedMs) {
+  let t = elapsedMs - 450;
+  return rows.map(([label]) => {
+    if (t < 0) return { text: "", started: false, done: false };
+    const chars = Math.min(label.length, Math.floor(t / 160) + 1);
+    const done = chars >= label.length;
+    t -= label.length * 160 + 550;
+    return { text: label.slice(0, chars), started: true, done };
+  });
+}
+export function typedDuration(rows) {
+  return 450 + rows.reduce((sum, [label]) => sum + label.length * 160 + 550, 0);
 }

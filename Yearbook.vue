@@ -1,7 +1,7 @@
 <script setup>
 import {computed, onMounted, onBeforeUnmount, ref, nextTick, watch} from "vue";
 import {backend} from "./backend.js";
-import {buildStories, canView, readerText} from "./yearbook.js";
+import {buildStories, canView, readerText, typedRows, typedDuration} from "./yearbook.js";
 
 const props=defineProps({user:String,canOffer:Boolean});
 const emit=defineEmits(["wishlist"]);
@@ -10,6 +10,20 @@ const failed=ref(false), error=ref(""), loading=ref(false), playing=ref(false), 
 const current=computed(()=>slides.value[slide.value]);
 const photo=computed(()=>current.value?.items?.[frame.value]);
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+const typedMs=ref(0);
+let typeTimer=null;
+const typed=computed(()=>current.value?.k==="mood"?typedRows(current.value.rows,typedMs.value):[]);
+function stopTyping(){clearInterval(typeTimer);typeTimer=null;}
+watch(current,(slideNow)=>{
+  stopTyping();typedMs.value=0;
+  if(slideNow?.k!=="mood")return;
+  if(reduced.matches){typedMs.value=typedDuration(slideNow.rows);return;}
+  const start=Date.now();
+  typeTimer=setInterval(()=>{
+    typedMs.value=Date.now()-start;
+    if(typedMs.value>=typedDuration(slideNow.rows))stopTyping();
+  },50);
+});
 const posts=new Map();
 const reading=ref(null),reader=ref(null),shown=ref(false),replay=ref(false);
 const tiktokSrc=ref(""), audioTime=ref(0), audioDuration=ref(0), audioSrc=ref("");
@@ -67,7 +81,7 @@ function open(){
   try{localStorage.setItem(introKey,"1");}catch {}
 }
 function close(){
-  attempt++;
+  attempt++;stopTyping();
   clearTimeout(timer);
   audio.value?.pause();
   if(audio.value)audio.value.currentTime=0;
@@ -224,7 +238,7 @@ onBeforeUnmount(()=>{
       </figure>
       <div v-if="current.k==='words'" class="yr-tucutus" aria-hidden="true"><span v-for="i in 14" :key="i" :style="{'--i':i}">tucutú</span></div>
       <div v-if="current.k==='cry'" class="yr-scribble" aria-hidden="true"><span>999999999</span><svg viewBox="0 0 120 44" preserveAspectRatio="none"><path d="M4 30 L34 12 L58 34 L86 10 L116 28"/><path d="M6 16 L40 34 L70 14 L98 32 L114 18"/><path d="M10 38 L46 20 L78 38 L110 22"/></svg></div>
-      <h2>{{current.title}}<span v-if="current.k==='words'" class="yr-chulita">, chulita 😏</span></h2>
+      <h2>{{current.title}}</h2>
       <h3 v-if="current.line">{{current.line}}</h3>
       <div v-if="current.k==='chart'" class="yr-tape-note" aria-hidden="true">a ver si<br>escribimos<br>un poquito más 🙈</div>
       <div v-if="current.k==='likes'" class="yr-postit" aria-hidden="true">otra sección q está cogiendo polvo!! 😤🤐<br>hay que añadir más 👼<br><small>postdata: Fiona, cada vez me gusta más</small></div>
@@ -246,7 +260,7 @@ onBeforeUnmount(()=>{
         <button type="button" class="yr-spotify-play" @click="sound" :aria-label="playing?'Pausar música':'Reproducir música'">{{playing?'❚❚':'▶'}}</button>
       </div>
       <div v-if="current.rows" class="yr-rows" :class="{'yr-topwords':current.k==='mood'}">
-        <div v-for="([label,n],i) in current.rows" :key="i" :style="{'--i':i,'--len':label.length}"><small>0{{i+1}}</small><b v-if="current.k==='mood'" :aria-label="label"><span v-for="(ch,j) in label" :key="j" aria-hidden="true" :style="{'--j':j}">{{ch}}</span></b><b v-else>{{label}}</b><strong>{{n}}</strong></div>
+        <div v-for="([label,n],i) in current.rows" :key="i" :class="{'yr-pending':current.k==='mood'&&!typed[i]?.started}"><small>0{{i+1}}</small><b v-if="current.k==='mood'" :aria-label="label">{{typed[i]?.text}}<span v-if="typed[i]?.started&&!typed[i]?.done" class="yr-caret" aria-hidden="true">▌</span></b><b v-else>{{label}}</b><strong :class="{'yr-pending':current.k==='mood'&&!typed[i]?.done}">{{n}}</strong></div>
       </div>
       <template v-if="photo">
         <figure :key="frame">

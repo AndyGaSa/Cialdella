@@ -274,7 +274,7 @@ body:has(.yr[open]) {
   color: var(--pop);
 }
 .yr[data-kind="words"] h2 {
-  font-size: clamp(36px, min(12vw, 8dvh), 62px);
+  font-size: clamp(72px, min(26vw, 16dvh), 140px);
   white-space: nowrap;
   color: var(--pop);
 }
@@ -930,13 +930,6 @@ body:has(.yr-link) .page--journal .content {
 .yr[data-kind="words"] .yr-shell:before {
   content: none;
 }
-.yr-chulita {
-  color: #fff;
-  font-size: 1em;
-  font-weight: 780;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
 .yr-tucutus {
   position: absolute;
   inset: -6% -2% auto auto;
@@ -1171,31 +1164,36 @@ body:has(.yr-link) .page--journal .content {
   font-size: min(46vw, 24dvh);
 }
 
-/* Top words: typed letter by letter, slowly, each in its own colour. */
+/* Top words: typed letter by letter by JS (typedRows), each in its own
+   colour. Rows and counts stay hidden until their turn so nothing shows
+   border/colour/number without its letters. */
 .yr-topwords > div {
-  opacity: 0;
-  animation: yr-topword 0.4s ease-out both;
-  animation-delay: calc(0.3s + var(--i) * 1.6s);
+  transition:
+    opacity 0.35s ease-out,
+    transform 0.35s ease-out;
 }
-.yr-topwords b span {
+.yr-topwords .yr-pending {
   opacity: 0;
-  animation: yr-type 0.01s steps(1) both;
-  animation-delay: calc(0.45s + var(--i) * 1.6s + var(--j) * 0.16s);
+}
+.yr-topwords > div.yr-pending {
+  transform: translateY(14px);
 }
 .yr-topwords strong {
-  opacity: 0;
-  animation: yr-topword 0.4s ease-out both;
-  animation-delay: calc(0.6s + var(--i) * 1.6s + var(--len) * 0.16s);
-}
-@keyframes yr-type {
-  to {
-    opacity: 1;
-  }
+  transition: opacity 0.35s ease-out;
 }
 .yr-topwords b {
   font-size: 1.35em;
   font-weight: 820;
   letter-spacing: -0.03em;
+  min-height: 1.2em;
+}
+.yr-caret {
+  animation: yr-blink 0.7s steps(1) infinite;
+}
+@keyframes yr-blink {
+  50% {
+    opacity: 0;
+  }
 }
 .yr-topwords > div:nth-child(1) {
   color: #c92250;
@@ -1215,23 +1213,125 @@ body:has(.yr-link) .page--journal .content {
 .yr-topwords > div:nth-child(6) {
   color: #d6336c;
 }
-@keyframes yr-topword {
-  from {
-    opacity: 0;
-    transform: translateY(18px) scale(0.92) rotate(-1.5deg);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .yr-topwords > div,
-  .yr-topwords b span,
   .yr-topwords strong {
-    animation: none;
-    opacity: 1;
+    transition: none;
   }
+  .yr-caret {
+    animation: none;
+  }
+}
+
+/* Cry slide: a charcoal-pencil number scribbled out above, unreadable. */
+.yr-scribble {
+  position: relative;
+  width: 132px;
+  height: 52px;
+  margin: 1dvh 0 -1dvh 6px;
+  transform: rotate(-5deg);
+}
+.yr-scribble span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 42px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: #3a3a3a99;
+  filter: blur(1.6px);
+}
+.yr-scribble svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.yr-scribble path {
+  fill: none;
+  stroke: #232323;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.88;
+  filter: blur(0.7px);
+}
+.yr-loading {
+  display: grid;
+  place-items: center;
+  min-height: min(39dvh, 390px);
+  font-weight: 650;
+}
+
+/* Slide 10 (videos): keep reel arrows and footer next arrow on screen. */
+.yr footer {
+  position: sticky;
+  bottom: 0;
+  background: var(--bg);
+  padding: 8px 0 2px;
+  z-index: 3;
+}
+.yr[data-kind="video"] .yr-page {
+  gap: clamp(6px, 1.2dvh, 12px);
+}
+.yr[data-kind="video"] figure video,
+.yr[data-kind="video"] .yr-loading {
+  height: min(34dvh, 340px);
+  min-height: 0;
+}
+.yr[data-kind="video"] .yr-reel {
+  margin-top: 0;
+}
+
+/* Wishlist, chiquitita e informativa, al pie de restaurantes. */
+.yr-wish {
+  width: 100%;
+  margin-top: 1dvh;
+  padding-top: 10px;
+  border-top: 2px dashed currentColor;
+  font-size: 0.78em;
+  line-height: 1.35;
+}
+.yr-wish strong {
+  display: block;
+  font-weight: 750;
+  margin-bottom: 6px;
+}
+.yr-wish div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+}
+.yr-wish p {
+  margin: 6px 0 0;
+  opacity: 0.85;
+}
+
+/* Last slide: long letter, must fit without vertical scroll. */
+.yr {
+  overflow-y: auto;
+}
+.yr[data-kind="end"] .yr-page {
+  gap: clamp(6px, 1.2dvh, 12px);
+}
+.yr[data-kind="end"] h2 {
+  font-size: clamp(32px, min(9vw, 5.2dvh), 52px);
+  line-height: 1.02;
+}
+.yr[data-kind="end"] h3 {
+  font-size: clamp(20px, 3.4dvh, 30px);
+}
+.yr[data-kind="end"] .yr-copy {
+  font-size: 0.92em;
+  line-height: 1.42;
+  max-width: 40ch;
+  margin-top: 0.5dvh;
+}
+.yr[data-kind="end"] .yr-shell:before {
+  font-size: min(46vw, 24dvh);
 }
 
 /* Cry slide: "innumerables" on one responsive line, never cut. */
