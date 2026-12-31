@@ -66,8 +66,8 @@ test("Quotes and laughter come verbatim from shared entries, with links back", (
   expect(find("laugh").postId).toBe("p1");
   expect(find("cry").title).toBe("innumerables");
   const moodRows = find("mood").rows;
-  expect(moodRows.at(-1)).toEqual(["quiero", 3]); // most used last, at the bottom
-  expect(moodRows.map((r) => r[1])).toEqual(moodRows.map((r) => r[1]).sort((a, b) => a - b));
+  expect(moodRows[0]).toEqual(["quiero", 3]); // most used at the top, numbered 01
+  expect(moodRows.map((r) => r[1])).toEqual(moodRows.map((r) => r[1]).sort((a, b) => b - a));
 });
 test("Count authors by final A: with A Andy, without A Fiona", () => {
   const posts = [
@@ -145,15 +145,16 @@ test("Top words type letter by letter, every row gets its letters", () => {
   ];
   // Nothing before the start delay.
   expect(typedRows(rows, 0).map((r) => r.text)).toEqual(["", "", ""]);
-  // First word types, second still pending (no border/count without letters).
+  // Bottom word (least used) types first; rows above still pending.
   const early = typedRows(rows, 450 + 160 * 2);
-  expect(early[0].text).toBe("qui");
+  expect(early[2].text).toBe("muc");
   expect(early[1]).toEqual({ text: "", started: false, done: false });
-  // Second word really types its letters, not just colour/number.
-  const secondStart = 450 + 6 * 160 + 550;
-  expect(typedRows(rows, secondStart).map((r) => r.text)).toEqual(["quiero", "t", ""]);
+  expect(early[0]).toEqual({ text: "", started: false, done: false });
+  // Then it climbs: middle word really types its letters, top still pending.
+  const secondStart = 450 + 5 * 160 + 550;
+  expect(typedRows(rows, secondStart).map((r) => r.text)).toEqual(["", "t", "mucho"]);
   expect(typedRows(rows, secondStart + 160 * 3)[1].text).toBe("tucu");
-  expect(typedRows(rows, secondStart + 160 * 3)[0].done).toBe(true);
+  expect(typedRows(rows, secondStart + 160 * 3)[2].done).toBe(true);
   // At the end every word is complete.
   const end = typedRows(rows, typedDuration(rows));
   expect(end.map((r) => r.text)).toEqual(["quiero", "tucutú", "mucho"]);

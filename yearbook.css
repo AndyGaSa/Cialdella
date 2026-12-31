@@ -220,8 +220,9 @@ body:has(.yr[open]) {
   /* The disc hangs above the cover section; the generic section scroll
      (overflow-y:auto) would clip it. Cover never scrolls. */
   overflow: visible;
-  --disc: min(89vw, 42dvh, 380px);
-  padding-top: clamp(130px, 30dvh, 290px);
+  --cover-pad: clamp(168px, 35dvh, 330px);
+  --disc: min(82vw, 39dvh, calc(var(--cover-pad) - 16px), 350px);
+  padding-top: var(--cover-pad);
   margin-bottom: 3vh;
 }
 .yr-cover h2 {
@@ -243,8 +244,8 @@ body:has(.yr[open]) {
   width: var(--disc);
   aspect-ratio: 1;
   position: absolute;
-  right: -10%;
-  top: calc(clamp(130px, 30dvh, 290px) - var(--disc) - 28px);
+  right: 2%;
+  top: calc(var(--cover-pad) - var(--disc) - 6px);
   transform: rotate(-14deg);
   border-radius: 50%;
   background: repeating-radial-gradient(circle, var(--fig) 0px 6px, #602e59 7px 8px);
@@ -266,8 +267,8 @@ body:has(.yr[open]) {
 }
 .yr-stamp {
   position: absolute;
-  right: 0;
-  top: calc(clamp(130px, 30dvh, 290px) - 100px);
+  right: 4%;
+  top: calc(var(--cover-pad) - 82px);
   transform: rotate(12deg);
   background: var(--lemon);
   border: 2px solid var(--fig);
@@ -430,13 +431,17 @@ body:has(.yr[open]) {
   .yr-cover {
     margin-bottom: 1dvh;
   }
+  .yr-cover {
+    --cover-pad: clamp(150px, 36dvh, 250px);
+    --disc: min(70vw, 34dvh, calc(var(--cover-pad) - 16px));
+  }
   .yr-disc {
-    right: -15%;
-    width: min(72vw, 37dvh);
-    top: calc(30dvh - min(72vw, 37dvh) - 23px);
+    right: 2%;
+    width: var(--disc);
+    top: calc(var(--cover-pad) - var(--disc) - 6px);
   }
   .yr-stamp {
-    top: calc(30dvh - 76px);
+    top: calc(var(--cover-pad) - 70px);
     font-size: 0.76em;
   }
 }
@@ -1441,12 +1446,20 @@ body:has(.yr-link) .page--journal .content {
 /* Carlota slide: everything fits, no vertical scroll. Medium-small text,
    next/back footer buttons at ~70%. */
 .yr[data-kind="first"] .yr-page {
-  padding-top: clamp(92px, 16dvh, 140px);
+  /* Main text starts below the Carlota notebook clipping, never under it. */
+  padding-top: clamp(160px, 21.5dvh, 196px);
   overflow: hidden;
   gap: clamp(6px, 1.2dvh, 12px);
 }
 .yr[data-kind="first"] .yr-cosials {
   width: min(40vw, 168px);
+  top: 2px;
+  right: 0;
+  z-index: 0;
+}
+.yr[data-kind="first"] :is(.yr-tag, h2, .yr-copy) {
+  position: relative;
+  z-index: 1;
 }
 .yr[data-kind="first"] h2 {
   font-size: clamp(22px, min(7.6vw, 4.3dvh), 37px);

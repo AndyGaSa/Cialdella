@@ -210,8 +210,9 @@ export function buildStories({ posts, visits, likes, wishlist = [] }, strip = pl
       k: "mood",
       tag: "palabras que más hemos usado",
       title: "muy de nosotros",
-      // Least used first, most used last at the bottom (typing builds up to it).
-      rows: [...top].reverse().map((t) => [t.label, t.n]),
+      // Most used at the top (01) down to least used at the bottom;
+      // typing starts at the bottom row and climbs up to 01.
+      rows: top.map((t) => [t.label, t.n]),
     },
     {
       k: "cry",
@@ -295,14 +296,17 @@ export function buildStories({ posts, visits, likes, wishlist = [] }, strip = pl
 // CSS-only animation left later rows with border/colour/count but no letters
 // on iPhone). One word at a time, letter by letter, then a short pause.
 export function typedRows(rows, elapsedMs) {
+  // Bottom row (least used) types first, then upwards to 01 at the top.
   let t = elapsedMs - 450;
-  return rows.map(([label]) => {
-    if (t < 0) return { text: "", started: false, done: false };
+  const out = rows.map(() => ({ text: "", started: false, done: false }));
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const [label] = rows[i];
+    if (t < 0) break;
     const chars = Math.min(label.length, Math.floor(t / 160) + 1);
-    const done = chars >= label.length;
+    out[i] = { text: label.slice(0, chars), started: true, done: chars >= label.length };
     t -= label.length * 160 + 550;
-    return { text: label.slice(0, chars), started: true, done };
-  });
+  }
+  return out;
 }
 export function typedDuration(rows) {
   return 450 + rows.reduce((sum, [label]) => sum + label.length * 160 + 550, 0);
