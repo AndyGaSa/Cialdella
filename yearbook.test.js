@@ -185,3 +185,14 @@ test("YouTube and Spotify song links join the music slide", () => {
   ]);
   expect(stories.find((s) => s.k === "photo")).toBeUndefined();
 });
+
+test("The diary keeps Wrapped after the Madrid reveal and only Andy can preview early", () => {
+  const midnight = Date.parse("2027-01-01T00:00:00+01:00");
+  for (const key of ["fiona", "andy"]) {
+    expect(canView(key, midnight - 1, "")).toBe(false);
+    expect(canView(key, midnight, "")).toBe(true);
+    expect(canView(key, Date.parse("2028-01-01T00:00:00Z"), "")).toBe(true);
+  }
+  expect(canView("fiona", midnight - 1, "#wrapped-test")).toBe(false);
+  expect(canView("andy", midnight - 1, "#wrapped-test")).toBe(true);
+});

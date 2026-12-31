@@ -1,9 +1,9 @@
 <script setup>
 import {computed, onMounted, onBeforeUnmount, ref, nextTick, watch} from "vue";
 import {backend} from "./backend.js";
-import {buildStories, canView, readerText, typedRows, typedDuration} from "./yearbook.js";
+import {available, buildStories, canView, readerText, typedRows, typedDuration} from "./yearbook.js";
 
-const props=defineProps({user:String,canOffer:Boolean});
+const props=defineProps({user:String,canOffer:Boolean,firstPage:Boolean});
 const emit=defineEmits(["wishlist"]);
 const active=ref(false), modal=ref(null), audio=ref(null), slides=ref([]), slide=ref(-1), frame=ref(0);
 const failed=ref(false), error=ref(""), loading=ref(false), playing=ref(false), paused=ref(false);
@@ -11,19 +11,19 @@ const current=computed(()=>slides.value[slide.value]);
 const photo=computed(()=>current.value?.items?.[frame.value]);
 const stroke="9,54 46,49 146,29 151,31 112,40 14,64 10,62 62,46 143,22 147,24 104,42 26,68 18,68 86,52 156,39";
 const previous=ref("");
-let changeId=0;
-async function showFrame(index){
-  const id=++changeId;
-  const item=current.value.items[index];
+const ready=ref(false);
+function showFrame(index){
   if(current.value.k==="photo"){
-    const img=new Image();
-    img.src=item.url;
-    try{await img.decode();}catch{if(id===changeId)schedule();return;}
-    if(id!==changeId)return;
-    previous.value=photo.value.url;
+    if(ready.value)previous.value=photo.value.url;
+    ready.value=false;
   }
   frame.value=index;
   failed.value=false;
+  schedule();
+}
+function photoLoaded(event){
+  if(!event.target.isConnected)return;
+  ready.value=true;
   schedule();
 }
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
@@ -95,7 +95,7 @@ function retry(){
 }
 function seek(event){if(audio.value&&audioDuration.value)audio.value.currentTime=Number(event.target.value);}
 let resumeVideo=false;
-const testMode=()=>location.hash==="#wrapped-test";
+const testMode=()=>backend.currentUser()?.person_key==="andy" && location.hash==="#wrapped-test";
 function eligible(){
   const record=backend.currentUser();
   return record?.id===props.user && canView(record?.person_key,Date.now(),location.hash);
@@ -105,6 +105,7 @@ let clock, timer, attempt=0, offered=false, down, resume=false, shuffled=false;
 function tick(){
   active.value=eligible();
   if(!active.value){if(modal.value?.open)close();if(Date.now()>=Date.parse("2027-01-02T23:00:00Z"))clearInterval(clock);return;}
+  if(!testMode() && (backend.currentUser()?.person_key!=="fiona" || !available(Date.now())))return;
   if(offered || !props.canOffer || document.hidden || document.querySelector(".year-intro"))return;
   if(!testMode() && !document.documentElement.hasAttribute("data-newyear-revealed") && new Date().getUTCFullYear()===2026)return;
   offered=true;
@@ -117,7 +118,7 @@ function open(){
   try{localStorage.setItem(introKey,"1");}catch {}
 }
 function close(){
-  attempt++;changeId++;stopTyping();
+  attempt++;stopTyping();
   clearTimeout(timer);
   audio.value?.pause();
   if(audio.value)audio.value.currentTime=0;
@@ -170,7 +171,7 @@ async function begin(){
   if(audio.value.paused)sound();
   error.value="";loading.value=true;
   try{
-    const data=await backend.yearbook(testMode());
+    const data=await backend.yearbook(backend.currentUser()?.person_key==="andy");
     if(attempt!==id)return;
     if(!eligible())return close();
     slides.value=buildStories(data);
@@ -182,17 +183,20 @@ async function begin(){
 }
 function schedule(){
   clearTimeout(timer);
-  changeId++;
-  if(reading.value||paused.value||document.hidden||current.value?.k!=="photo")return;
+  if(reading.value||paused.value||document.hidden||current.value?.k!=="photo"||(!ready.value&&!failed.value))return;
   const items=current.value.items;
-  if(!items||items.length<2)return;
+  if(items.length<2)return;
+  let next=1;
+  if(shuffled || frame.value===1){
+    next=Math.floor(Math.random()*(items.length-1));
+    if(next>=frame.value)next++;
+  }
+  const preload=new Image();
+  preload.src=items[next].url;
   timer=setTimeout(()=>{
-    // Starts on photo 9; first jump lands on the 8 March photo, then shuffles.
-    let next=shuffled?frame.value:Math.min(1,items.length-1);
     shuffled=true;
-    while(next===frame.value)next=Math.floor(Math.random()*items.length);
     showFrame(next);
-  },3200);
+  },2000);
 }
 function again(){
   // Back to slide zero: the cover ("tú y yo wrapped"), not slide one.
@@ -204,13 +208,14 @@ function go(i){
   if(reading.value||i<0||i>=slides.value.length)return;
   slide.value=i;
   // Photos start on photo 9, then shuffle.
-  previous.value="";
+  previous.value="";ready.value=false;
   frame.value=current.value.k==="video" && current.value.items.length>1?1:0;
   shuffled=false;failed.value=false;schedule();
 }
 function move(delta){
   const len=current.value.items.length;
   clearTimeout(timer);
+  shuffled=true;
   showFrame((frame.value+delta+len)%len);
 }
 function pause(){
@@ -224,7 +229,7 @@ function visibility(){
   schedule();
 }
 function swipe(e){
-  if(e.target.closest("video")){down=null;return;}
+  if(e.target.closest("video,button")){down=null;return;}
   if(reading.value || !down || !current.value)return;
   const dx=e.changedTouches[0].clientX-down.clientX;
   const dy=e.changedTouches[0].clientY-down.clientY;
@@ -249,12 +254,18 @@ onBeforeUnmount(()=>{
 });
 </script>
 <template>
+<article v-if="active && !shown && canOffer && firstPage" class="post-card yr-annual" role="button" tabindex="0" @click="open" @keydown.enter.prevent="open" @keydown.space.prevent="open">
+  <div class="date">31 de diciembre de 2026</div>
+  <h3>Tú y yo · Wrapped 2026</h3>
+  <p class="excerpt">{{replay?"Volver a ver nuestro año":"Ver nuestro año"}} ↗</p>
+  <span class="seal seal--pink" aria-hidden="true">✳</span>
+</article>
 <Teleport to="body">
-<button class="yr-link" type="button" v-if="active && !shown && (replay || canOffer)" @click="open">
+<button class="yr-link" type="button" v-if="active && !shown && !canOffer && slides.length" @click="open">
   <span aria-hidden="true">✳</span><b>{{replay?"volver a ver el Wrapped":"ver mi Wrapped"}}</b><span aria-hidden="true">↗</span>
 </button>
 <dialog v-if="active" class="yr" ref="modal" aria-label="Nuestro 2026" @cancel.prevent="close"
-  @keydown.left.prevent="go(slide-1)" @keydown.right.prevent="go(slide+1)"
+  @keydown.left.prevent="photo?move(-1):go(slide-1)" @keydown.right.prevent="photo?move(1):go(slide+1)"
   @touchstart.passive="down=$event.touches[0]" @touchend.passive="swipe"
   :data-kind="current?.k||'cover'">
   <audio ref="audio" :src="audioSrc||undefined" preload="metadata" loop @playing="playing=true" @pause="playing=false" @timeupdate="audioTime=$event.target.currentTime" @loadedmetadata="audioDuration=$event.target.duration"></audio>
@@ -282,7 +293,7 @@ onBeforeUnmount(()=>{
           <figcaption>Carlota Cosials · COSIALS ↗</figcaption>
         </a>
       </figure>
-      <div v-if="current.k==='words'" class="yr-tucutus" aria-hidden="true"><span v-for="i in 14" :key="i" :style="{'--i':i}">tucutú</span></div>
+      <div v-if="current.k==='words'" class="yr-tucutus" aria-hidden="true"><span v-for="i in 9" :key="i" :style="{'--i':i}">tucutú</span></div>
       <div v-if="current.k==='cry'" class="yr-scribble" aria-hidden="true">
         <span>999</span>
         <svg viewBox="0 0 196 88" class="yr-ink">
@@ -338,7 +349,7 @@ onBeforeUnmount(()=>{
           <video v-else-if="current.k==='video'" :key="photo.tiktok||photo.url" :src="videoSrc" autoplay muted playsinline controls preload="auto" @error="videoError" @loadeddata="failed=false" @play="e=>{if(!e.target.muted)audio?.pause()}" @volumechange="e=>{if(!e.target.muted)audio?.pause()}"></video>
           <div v-else class="yr-stack">
             <img v-if="previous" :src="previous" alt="">
-            <img :key="photo.url" class="yr-photo-img" :src="photo.url" decoding="async" :alt="photo.caption||photo.title" @error="failed=true">
+            <img :key="frame" class="yr-photo-img" :class="{ready}" @load="photoLoaded" :src="photo.url" decoding="async" :alt="photo.caption||photo.title" @error="failed=true;schedule()">
           </div>
           <figcaption><button type="button" class="yr-caption" @click="readPost">{{photo.date}} · {{photo.caption||photo.title}} ↗</button></figcaption>
         </figure>

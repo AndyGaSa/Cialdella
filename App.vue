@@ -202,9 +202,9 @@ export default { ...app, components: { PasswordField, Yearbook } };
           </div>
         </header>
 
-        <Yearbook :key="currentUserId" :user="currentUserId" :can-offer="view === 'list'" @wishlist="goWishlist" />
-
-        <section v-if="view === 'list'" class="post-grid">
+        <section v-show="view === 'list'" class="post-grid">
+          <Yearbook :key="currentUserId" :user="currentUserId" :can-offer="view === 'list'" :first-page="postPage === 1" @wishlist="goWishlist" />
+          <template v-if="view === 'list'">
           <article v-if="isLoading && !posts.length" v-for="n in postsPerPage" :key="`skeleton-${n}`" class="post-card skeleton-card">
             <div class="skeleton-line short"></div>
             <div class="skeleton-line title"></div>
@@ -232,6 +232,7 @@ export default { ...app, components: { PasswordField, Yearbook } };
           </div>
 
           <p v-if="!isLoading && errorMsg" class="muted">{{ errorMsg }}</p>
+          </template>
         </section>
 
         <nav v-if="view === 'list' && totalPostPages > 1" class="post-pagination" aria-label="Paginación del diario">
