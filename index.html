@@ -11,7 +11,7 @@
     <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600;700&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600;700&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
     <script>
       (() => {
         // Gregorian Easter Sunday (Meeus/Jones/Butcher).
@@ -554,6 +554,7 @@
             }
           }
           function resize() {
+            if (width===canvas.clientWidth && height===canvas.clientHeight) return
             width=canvas.clientWidth
             height=canvas.clientHeight
             const ratio=Math.min(1.5,devicePixelRatio)
@@ -563,18 +564,26 @@
             count=Math.min(flakes.length,Math.max(76,Math.ceil(width*height/3900)))
             paint(0,0)
           }
+          let scrollingUntil=0
+          function onScroll() {
+            scrollingUntil=performance.now()+140
+          }
           function tick(now) {
             frame=requestAnimationFrame(tick)
-            if (now-last<32) return
+            if (now-last<(now<scrollingUntil ? 63 : 32)) return
             paint(now,Math.min(.08,(now-last)/1000))
             last=now
           }
           resize()
           addEventListener("resize",resize)
-          if (!motion.matches) frame=requestAnimationFrame(tick)
+          if (!motion.matches) {
+            addEventListener('scroll',onScroll,{passive:true})
+            frame=requestAnimationFrame(tick)
+          }
           return ()=>{
             cancelAnimationFrame(frame)
             removeEventListener("resize",resize)
+            removeEventListener("scroll",onScroll)
             canvas.remove()
           }
         }
