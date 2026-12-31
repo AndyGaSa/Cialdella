@@ -199,7 +199,7 @@ onBeforeUnmount(()=>{
       <div class="yr-disc" aria-hidden="true"><span>♥</span></div>
       <div class="yr-stamp">F + A</div>
       <p class="yr-tag">crónicas de un no ligue</p>
-      <h2>tú y yo<br><em>2026</em></h2>
+      <h2>tú y yo wrapped<br><em>2026</em></h2>
       <p>desagradablemente intensos desde el día 1</p>
       <p role="alert" v-if="error">{{error}}</p>
     </section>
@@ -259,6 +259,7 @@ onBeforeUnmount(()=>{
       </div>
       <p class="yr-copy" v-if="current.copy">{{current.copy}}</p>
       <div v-if="current.links" class="yr-reads">
+        <p class="yr-love">me encanta, me encanta, me encanta</p>
         <button v-for="link in current.links" :key="link.postId" type="button" class="yr-read" @click="readPost(link.postId)">{{link.label}} ↗</button>
       </div>
       <button v-else-if="current.postId" type="button" class="yr-read" @click="readPost">{{current.link}} ↗</button>

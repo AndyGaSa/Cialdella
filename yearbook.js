@@ -183,7 +183,7 @@ export function buildStories({ posts, visits, likes, wishlist = [] }, strip = pl
             ? "tú, Fio"
             : "yo, Andy") + " 😏",
       byline: Object.values(authors),
-      copy: "contado por la A final, y siendo generoso: a veces se me olvida firmar 🙈 · los borradores no cuentan, a ver si los subimos",
+      copy: "contado por la A final · a veces a mi novia se le olvida firmar, así lo he tenido en cuenta 🙈 · los borradores no cuentan, a ver si los subimos",
     },
     words && {
       k: "words",
