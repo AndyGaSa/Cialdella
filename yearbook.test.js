@@ -81,7 +81,7 @@ test("Count authors by final A: with A Andy, without A Fiona", () => {
     { name: "Andy", posts: 2, words: 6 },
   ]);
   expect(slide.title).toBe("yo, Andy 😏");
-  expect(slide.copy).toContain("a veces a mi novia se le olvida firmar, así lo he tenido en cuenta");
+  expect(slide.copy).toContain("a veces a mi novia se le olvida firmar, así lo he tenido en cuenta, de nada");
   expect(slide.copy).toContain("los borradores no cuentan, a ver si los subimos");
   const first = buildStories(
     { posts: posts.map((post, i) => ({ ...post, id: "a" + i })), visits: [], likes: [] },
