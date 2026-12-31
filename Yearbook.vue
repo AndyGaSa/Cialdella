@@ -36,7 +36,7 @@ async function loadTiktok(url){
     if(!response.ok)throw new Error("ticket");
     const ticket=await response.text();
     if(!/^[\w-]{43}$/.test(ticket))throw new Error("ticket");
-    if(photo.value?.tiktok===url)tiktokSrc.value=base+"play/"+ticket;
+    if(photo.value?.tiktok===url){failed.value=false;tiktokSrc.value=base+"play/"+ticket;}
   }catch{if(photo.value?.tiktok===url)failed.value=true;}
 }
 watch(photo,(item)=>{if(item?.tiktok)loadTiktok(item.tiktok);else tiktokSrc.value="";});
@@ -211,7 +211,9 @@ onBeforeUnmount(()=>{
           <figcaption>Carlota Cosials · COSIALS ↗</figcaption>
         </a>
       </figure>
-      <h2>{{current.title}}</h2>
+      <div v-if="current.k==='words'" class="yr-tucutus" aria-hidden="true"><span v-for="i in 14" :key="i" :style="{'--i':i}">tucutú</span></div>
+      <div v-if="current.k==='cry'" class="yr-scribble" aria-hidden="true"><span>47</span><svg viewBox="0 0 120 44" preserveAspectRatio="none"><path d="M4 30 L34 12 L58 34 L86 10 L116 28"/><path d="M6 16 L40 34 L70 14 L98 32 L114 18"/><path d="M10 38 L46 20 L78 38 L110 22"/></svg></div>
+      <h2>{{current.title}}<span v-if="current.k==='words'" class="yr-chulita">chulita 😏</span></h2>
       <h3 v-if="current.line">{{current.line}}</h3>
       <div v-if="current.k==='chart'" class="yr-tape-note" aria-hidden="true">a ver si escribimos un poquito más 🙈</div>
       <div v-if="current.k==='likes'" class="yr-postit" aria-hidden="true">otra sección q está cogiendo polvo!!</div>
@@ -238,7 +240,8 @@ onBeforeUnmount(()=>{
       <template v-if="photo">
         <figure :key="frame">
           <p v-if="failed">Este archivo no se pudo abrir.</p>
-          <video v-else-if="current.k==='video'" :src="photo.tiktok?tiktokSrc:photo.url" muted playsinline controls @error="failed=true" @play="e=>{if(!e.target.muted)audio?.pause()}" @volumechange="e=>{if(!e.target.muted)audio?.pause()}"></video>
+          <p v-else-if="photo.tiktok && !tiktokSrc" class="yr-loading">cargando vídeo…</p>
+          <video v-else-if="current.k==='video'" :src="photo.tiktok?tiktokSrc:photo.url" muted playsinline controls preload="metadata" @error="e=>{if(e.target.getAttribute('src'))failed=true}" @play="e=>{if(!e.target.muted)audio?.pause()}" @volumechange="e=>{if(!e.target.muted)audio?.pause()}"></video>
           <img v-else :src="photo.url" decoding="async" :alt="photo.caption||photo.title" @error="failed=true">
           <figcaption><button type="button" class="yr-caption" @click="readPost">{{photo.date}} · {{photo.caption||photo.title}} ↗</button></figcaption>
         </figure>

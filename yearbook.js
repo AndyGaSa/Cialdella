@@ -205,7 +205,7 @@ export function buildStories({ posts, visits, likes, wishlist = [] }, strip = pl
       tag: "veces q Andy ha llorado leyéndote",
       title: "innumerables",
       line: "Andy no ha querido que lo sepas 🙈",
-      copy: "ese número queda entre nosotros",
+      copy: "ese número queda entre nosotros… más de las q me gustaría admitir 🙈",
     },
     biggestLaugh.length >= 10 && {
       k: "laugh",

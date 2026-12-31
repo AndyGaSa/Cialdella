@@ -885,3 +885,208 @@ body:has(.yr-link) .page--journal .content {
   transform: translateX(-50%) rotate(-2deg);
   background: #ffffff88;
 }
+
+/* Words slide: the rotating asterisk gives way to accumulating tucutus. */
+.yr[data-kind="words"] .yr-shell:before {
+  content: none;
+}
+.yr-chulita {
+  display: inline-block;
+  vertical-align: super;
+  margin-left: 0.18em;
+  padding: 0.16em 0.5em;
+  background: var(--lemon);
+  color: var(--fig);
+  font-size: 0.24em;
+  font-weight: 780;
+  letter-spacing: -0.02em;
+  transform: rotate(6deg);
+  box-shadow: 3px 3px var(--fig);
+  white-space: nowrap;
+}
+.yr-tucutus {
+  position: absolute;
+  inset: -6% -2% auto auto;
+  width: 58%;
+  height: 46dvh;
+  pointer-events: none;
+  z-index: 0;
+}
+.yr-tucutus span {
+  position: absolute;
+  color: var(--rose);
+  font-weight: 780;
+  letter-spacing: -0.04em;
+  opacity: 0;
+  animation: yr-tucutu 0.65s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  animation-delay: calc(var(--i) * 0.42s);
+}
+.yr-tucutus span:nth-child(1) {
+  top: 2%;
+  right: 38%;
+  font-size: 17px;
+  --r: -8deg;
+}
+.yr-tucutus span:nth-child(2) {
+  top: 9%;
+  right: 4%;
+  font-size: 24px;
+  --r: 6deg;
+  color: var(--lemon);
+}
+.yr-tucutus span:nth-child(3) {
+  top: 18%;
+  right: 46%;
+  font-size: 20px;
+  --r: 3deg;
+}
+.yr-tucutus span:nth-child(4) {
+  top: 24%;
+  right: 12%;
+  font-size: 30px;
+  --r: -5deg;
+}
+.yr-tucutus span:nth-child(5) {
+  top: 34%;
+  right: 52%;
+  font-size: 16px;
+  --r: 9deg;
+  color: var(--lemon);
+}
+.yr-tucutus span:nth-child(6) {
+  top: 40%;
+  right: 22%;
+  font-size: 22px;
+  --r: -3deg;
+}
+.yr-tucutus span:nth-child(7) {
+  top: 48%;
+  right: 58%;
+  font-size: 26px;
+  --r: 5deg;
+}
+.yr-tucutus span:nth-child(8) {
+  top: 54%;
+  right: 6%;
+  font-size: 18px;
+  --r: -9deg;
+  color: var(--lemon);
+}
+.yr-tucutus span:nth-child(9) {
+  top: 62%;
+  right: 40%;
+  font-size: 32px;
+  --r: 4deg;
+}
+.yr-tucutus span:nth-child(10) {
+  top: 70%;
+  right: 14%;
+  font-size: 20px;
+  --r: -6deg;
+}
+.yr-tucutus span:nth-child(11) {
+  top: 78%;
+  right: 54%;
+  font-size: 17px;
+  --r: 7deg;
+  color: var(--lemon);
+}
+.yr-tucutus span:nth-child(12) {
+  top: 84%;
+  right: 26%;
+  font-size: 27px;
+  --r: -4deg;
+}
+.yr-tucutus span:nth-child(13) {
+  top: 91%;
+  right: 62%;
+  font-size: 21px;
+  --r: 2deg;
+}
+.yr-tucutus span:nth-child(14) {
+  top: 95%;
+  right: 8%;
+  font-size: 19px;
+  --r: -7deg;
+  color: var(--lemon);
+}
+@keyframes yr-tucutu {
+  from {
+    opacity: 0;
+    transform: scale(0.12) rotate(var(--r, 0deg));
+    filter: blur(3px);
+  }
+  to {
+    opacity: 0.92;
+    transform: scale(1) rotate(var(--r, 0deg));
+    filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yr-tucutus span {
+    animation: none;
+    opacity: 0.92;
+  }
+}
+
+/* Cry slide: a charcoal-pencil number scribbled out above, unreadable. */
+.yr-scribble {
+  position: relative;
+  width: 132px;
+  height: 52px;
+  margin: 1dvh 0 -1dvh 6px;
+  transform: rotate(-5deg);
+}
+.yr-scribble span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 42px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: #3a3a3a99;
+  filter: blur(1.6px);
+}
+.yr-scribble svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.yr-scribble path {
+  fill: none;
+  stroke: #232323;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.88;
+  filter: blur(0.7px);
+}
+.yr-loading {
+  display: grid;
+  place-items: center;
+  min-height: min(39dvh, 390px);
+  font-weight: 650;
+}
+
+/* Slide 10 (videos): keep reel arrows and footer next arrow on screen. */
+.yr footer {
+  position: sticky;
+  bottom: 0;
+  background: var(--bg);
+  padding: 8px 0 2px;
+  z-index: 3;
+}
+.yr[data-kind="video"] .yr-page {
+  gap: clamp(6px, 1.2dvh, 12px);
+}
+.yr[data-kind="video"] figure video,
+.yr[data-kind="video"] .yr-loading {
+  height: min(34dvh, 340px);
+  min-height: 0;
+}
+.yr[data-kind="video"] .yr-reel {
+  margin-top: 0;
+}
