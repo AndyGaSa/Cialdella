@@ -629,6 +629,11 @@
       (() => {
         const root = document.documentElement
         const motion = matchMedia("(prefers-reduced-motion: reduce)")
+        let preference = null
+        try { preference = localStorage.getItem("cialdella:festive-motion") } catch {}
+        const reduced = () => preference === "off" || (preference !== "on" && motion.matches)
+        const applyPreference = () => root.toggleAttribute("data-festive-static", reduced())
+        applyPreference()
         const style = document.createElement("style")
         style.textContent = `
           html:root[data-fiesta="nuevo"] {
@@ -722,10 +727,10 @@
           @keyframes year-veil { 0%,78% { opacity:1 } 100% { opacity:0 } }
           @keyframes year-rise { from { opacity:0; transform:translateY(14px) } }
           @keyframes year-heart { 15%,36% { transform:scale(1.13) } 26%,50% { transform:scale(1) } }
-          @media (prefers-reduced-motion:reduce) {
-            html:root[data-fiesta="nuevo"] :is(.gate-card,.brand,.post-card:not(.skeleton-card))::after { animation:none }
-            .year-intro,.year-intro div,.year-intro span { animation:none }
-          }
+          html[data-festive-static][data-fiesta="nuevo"] :is(.gate-card,.brand,.post-card:not(.skeleton-card))::after { animation:none }
+          html[data-festive-static] :is(.year-intro,.year-intro div,.year-intro span) { animation:none }
+          .festive-motion-toggle { position:fixed; right:12px; bottom:12px; z-index:9997; padding:8px 12px; border-radius:20px; border:1px solid #e8c9bd; background:#fffdfc; color:#66394d; font:500 .78rem system-ui; box-shadow:0 2px 6px #672d420d; }
+          .festive-motion-toggle[hidden] { display:none }
         `
         const profiles = [
           "M1 15 Q7 9 23 10 C31 -1 51 0 57 8 Q72 5 78 11 Q93 10 99 15 Q82 18 62 16 Q53 22 47 16 Q14 18 1 15Z",
@@ -743,7 +748,7 @@
         }
         document.head.append(style)
         document.addEventListener("pointerdown",event=>{
-          if (root.dataset.fiesta!=="nuevo" || motion.matches) return
+          if (root.dataset.fiesta!=="nuevo" || reduced()) return
           const card=event.target.closest(".post-card,.gate-card")
           if (!card) return
           const top=event.clientY-card.getBoundingClientRect().top
@@ -832,7 +837,7 @@
           }
           resize()
           addEventListener("resize",resize)
-          if (!motion.matches) {
+          if (!reduced()) {
             addEventListener('scroll',onScroll,{passive:true})
             frame=requestAnimationFrame(tick)
           }
@@ -847,6 +852,9 @@
         let entered=false
         let dispose
         function refresh() {
+          toggle.hidden = root.dataset.fiesta !== "nuevo"
+          toggle.textContent = reduced() ? "❄ Activar animaciones" : "❄ Pausar animaciones"
+          toggle.setAttribute("aria-pressed", String(!reduced()))
           if (root.dataset.fiesta!=="nuevo" || document.hidden) {
             dispose?.()
             stopSnow?.()
@@ -876,7 +884,6 @@
             cancelAnimationFrame(frame)
             removeEventListener("resize",resize)
             removeEventListener("pointerdown",finish)
-            removeEventListener("scroll",finish,true)
             removeEventListener("keydown",finish)
             introVisible=false
             intro.remove()
@@ -885,9 +892,8 @@
           const timer=setTimeout(finish,4450)
           dispose=finish
           addEventListener("pointerdown",finish)
-          addEventListener("scroll",finish,true)
           addEventListener("keydown",finish)
-          if (motion.matches || !ctx) return
+          if (reduced() || !ctx) return
           document.body.append(canvas)
           let width,height
           function resize() {
@@ -952,9 +958,22 @@
           }
           frame=requestAnimationFrame(draw)
         }
+        const toggle = document.createElement("button")
+        toggle.type = "button"
+        toggle.className = "festive-motion-toggle"
+        toggle.hidden = true
+        toggle.addEventListener("click", () => {
+          preference = reduced() ? "on" : "off"
+          try { localStorage.setItem("cialdella:festive-motion", preference) } catch {}
+          applyPreference()
+          dispose?.(); dispose=null; stopSnow?.(); stopSnow=null
+          if (!reduced()) entered=false
+          refresh()
+        })
+        document.body.append(toggle)
         new MutationObserver(refresh).observe(root,{attributes:true,attributeFilter:["data-fiesta"]})
         document.addEventListener("visibilitychange",refresh)
-        motion.addEventListener("change",()=>{ dispose?.(); stopSnow?.(); stopSnow=null; refresh() })
+        motion.addEventListener("change",()=>{ applyPreference(); dispose?.(); dispose=null; stopSnow?.(); stopSnow=null; refresh() })
         refresh()
       })()
     </script>

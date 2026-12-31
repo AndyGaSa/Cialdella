@@ -42,6 +42,8 @@ export default {
       initialPosts: null,
       postsRequest: 0,
       nextPostPage: null,
+      postPage: 1,
+      totalPostPages: 1,
       likesRequest: 0,
       restaurantsRequest: 0,
       isMobile: window.matchMedia("(max-width: 960px)").matches,
@@ -160,7 +162,6 @@ export default {
     },
   },
   beforeUnmount() {
-    this.moreObserver?.disconnect();
     if (this.mediaQuery && this.handleMediaChange) {
       this.mediaQuery.removeEventListener("change", this.handleMediaChange);
     }
@@ -236,6 +237,8 @@ export default {
         this.hasInitialized = false;
         this.posts = [];
         this.nextPostPage = null;
+        this.postPage = 1;
+        this.totalPostPages = 1;
         this.postsRequest++;
         this.isLoading = false;
         this.likes = [];
@@ -352,7 +355,7 @@ export default {
       this.purgeStaleCaches();
       const cachedPosts = this.readCache(this.cacheKey("posts"));
       if (cachedPosts?.length) {
-        this.posts = cachedPosts.slice(0, 18);
+        this.posts = cachedPosts.slice(0, 5);
       }
       const cachedLikes = this.readCache(this.cacheKey("likes"));
       if (cachedLikes) {
@@ -683,21 +686,16 @@ export default {
       if (!item?.caption) return false;
       return !this.isFileName(item.caption);
     },
-    observeMorePosts(node) {
-      this.moreObserver?.disconnect();
-      if (!node || !window.IntersectionObserver || this.errorMsg) return;
-      this.moreObserver = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((entry) => entry.isIntersecting) && node.isConnected && this.view === "list") {
-            this.loadPosts(null, this.nextPostPage);
-          }
-        },
-        { rootMargin: "600px" },
-      );
-      this.moreObserver.observe(node);
+    async changePostPage(page) {
+      if (this.isLoading || page < 1 || page > this.totalPostPages || page === this.postPage) return;
+      await this.loadPosts(null, page);
+      if (this.postPage === page) {
+        await this.$nextTick();
+        document.querySelector(".post-grid")?.scrollIntoView({ block: "start", behavior: "auto" });
+      }
     },
     async loadPosts(pending = null, page = 1) {
-      if (!page || (page > 1 && (this.isLoading || page !== this.nextPostPage))) return;
+      if (!Number.isInteger(page) || page < 1) return;
       this.lightbox = { open: false, url: "" };
       this.errorMsg = "";
       this.isLoading = true;
@@ -708,13 +706,10 @@ export default {
         if (result.error) throw result.error;
         if (!this.gateUnlocked || this.currentUserId !== userId || request !== this.postsRequest) return;
         this.nextPostPage = result.nextPage;
-        if (page === 1) {
-          this.posts = result.items;
-          this.writeCache(this.cacheKey("posts"), this.posts);
-        } else {
-          const seen = new Set(this.posts.map((post) => post.id));
-          this.posts.push(...result.items.filter((post) => !seen.has(post.id)));
-        }
+        this.postPage = result.page;
+        this.totalPostPages = result.totalPages;
+        this.posts = result.items;
+        if (page === 1) this.writeCache(this.cacheKey("posts"), this.posts);
       } catch (error) {
         if (request === this.postsRequest) this.errorMsg = `No pude cargar los posts. ${error.message}`;
       } finally {
@@ -783,7 +778,7 @@ export default {
     },
     async goList() {
       this.view = "list";
-      await this.loadPosts();
+      await this.loadPosts(null, this.postPage);
     },
     async goLikesList(owner = this.likesOwner) {
       const person = owner === "andy" || owner === "fiona" ? owner : this.likesOwner;

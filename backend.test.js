@@ -378,7 +378,7 @@ test("The post index is projected and never requests a protected file token", as
   const posts = await backend.listPosts();
   expect(posts.items[0].title).toBe("hello");
   expect(pb.calls).toEqual([
-    ["posts.getList", 1, 18, { sort: "-created,-id", fields: "id,title,body,status,owner,created,updated" }],
+    ["posts.getList", 1, 5, { sort: "-created,-id", fields: "id,title,body,status,owner,created,updated" }],
   ]);
 });
 
@@ -416,12 +416,13 @@ test("Concurrent protected media loads share a short-lived token for the same us
 
 test("Post pages keep a final partial page and stop at its end", async () => {
   const backend = createBackend(
-    fakePocketBase({ posts: Array.from({ length: 19 }, (_, i) => ({ id: String(i), title: String(i) })) }),
+    fakePocketBase({ posts: Array.from({ length: 71 }, (_, i) => ({ id: String(i), title: String(i) })) }),
   );
   const first = await backend.listPosts();
-  expect(first.items).toHaveLength(18);
+  expect(first.items).toHaveLength(5);
+  expect(first.totalPages).toBe(15);
   expect(first.nextPage).toBe(2);
-  const last = await backend.listPosts(first.nextPage);
+  const last = await backend.listPosts(15);
   expect(last.items).toHaveLength(1);
   expect(last.nextPage).toBeNull();
 });

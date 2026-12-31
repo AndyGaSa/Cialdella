@@ -169,12 +169,14 @@ export function createBackend(pb) {
 
   async function listPosts(page = 1) {
     try {
-      const result = await pb.collection("posts").getList(page, 18, {
+      const result = await pb.collection("posts").getList(page, 5, {
         sort: "-created,-id",
         fields: "id,title,body,status,owner,created,updated",
       });
       return {
         items: result.items.map((record) => mapPost(pb, record, "")),
+        page: result.page,
+        totalPages: Math.max(1, result.totalPages),
         nextPage: result.page < result.totalPages ? result.page + 1 : null,
       };
     } catch (error) {

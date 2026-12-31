@@ -147,7 +147,7 @@ export default { ...app, components: { PasswordField } };
             <img v-if="view === 'list'" class="brand-photo" src="assets/lirios.jpeg" alt="foto de fiona" decoding="async" />
           </div>
           <div class="brand-text">
-            <h1><button type="button" class="brand-home" aria-label="Cialdella, volver al inicio" @click="goList(); scrollToTop()">CIALDELLA</button></h1>
+            <h1><button type="button" class="brand-home" aria-label="Cialdella, volver al inicio" @click="view = 'list'; loadPosts(); scrollToTop()">CIALDELLA</button></h1>
             <p>¡Hola, buenas! Aquí Fiona.</p>
           </div>
         </div>
@@ -202,7 +202,7 @@ export default { ...app, components: { PasswordField } };
         </header>
 
         <section v-if="view === 'list'" class="post-grid">
-          <article v-if="isLoading && !posts.length" v-for="n in 6" :key="`skeleton-${n}`" class="post-card skeleton-card">
+          <article v-if="isLoading && !posts.length" v-for="n in 5" :key="`skeleton-${n}`" class="post-card skeleton-card">
             <div class="skeleton-line short"></div>
             <div class="skeleton-line title"></div>
             <div class="skeleton-line"></div>
@@ -228,9 +228,14 @@ export default { ...app, components: { PasswordField } };
             <button class="ghost" @click="goSeed">crear post de prueba</button>
           </div>
 
-          <button v-if="nextPostPage && !isLoading" :ref="observeMorePosts" class="ghost more-posts" type="button" @click="loadPosts(null, nextPostPage)">Ver más entradas</button>
           <p v-if="!isLoading && errorMsg" class="muted">{{ errorMsg }}</p>
         </section>
+
+        <nav v-if="view === 'list' && totalPostPages > 1" class="post-pagination" aria-label="Paginación del diario">
+          <button class="ghost" type="button" :disabled="postPage <= 1 || isLoading" @click="changePostPage(postPage - 1)" aria-label="Página anterior">←</button>
+          <span aria-live="polite">{{ postPage }} de {{ totalPostPages }}</span>
+          <button class="ghost" type="button" :disabled="postPage >= totalPostPages || isLoading" @click="changePostPage(postPage + 1)" aria-label="Página siguiente">→</button>
+        </nav>
 
         <section v-if="view === 'list'" class="likes-mobile">
           <div class="likes-mobile-card" :style="{ background: likesTheme.fiona }" @click="goLikesList('fiona')">
