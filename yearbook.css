@@ -1479,3 +1479,93 @@ body:has(.yr-link) .page--journal .content {
   min-width: 36px;
   min-height: 38px;
 }
+
+/* Cry slide: 999 readable, a 3D pencil strikes it directly, animated. */
+.yr .yr-scribble {
+  width: 196px;
+  height: 88px;
+  margin: 0.6dvh 0 0 2px;
+  transform: none;
+}
+.yr .yr-scribble span {
+  place-items: center start;
+  padding-left: 14px;
+  font-size: 66px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  color: #3a3a3a;
+  filter: none;
+}
+.yr .yr-scribble .yr-strike {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.yr .yr-scribble .yr-strike path {
+  fill: none;
+  stroke: #232323;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 152;
+  stroke-dashoffset: 0;
+  filter: none;
+  opacity: 0.92;
+  animation: yr-strike-draw 0.95s ease-in-out 0.55s both;
+}
+.yr .yr-pencil {
+  position: absolute;
+  left: -6px;
+  top: 6px;
+  width: 118px;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(3px 5px 3px #00000038);
+  transform: translate(140px, -14px) rotate(-24deg);
+  transform-origin: 8px 22px;
+  animation: yr-pencil-move 0.95s ease-in-out 0.55s both;
+}
+@keyframes yr-strike-draw {
+  from {
+    stroke-dashoffset: 152;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes yr-pencil-move {
+  from {
+    transform: translate(-4px, 4px) rotate(-24deg);
+  }
+  to {
+    transform: translate(140px, -14px) rotate(-24deg);
+  }
+}
+
+/* Photo slide: title a touch smaller, everything fits without scroll. */
+.yr[data-kind="photo"] .yr-page {
+  overflow: hidden;
+  gap: clamp(6px, 1.2dvh, 12px);
+}
+.yr[data-kind="photo"] h2 {
+  font-size: clamp(26px, min(8.4vw, 5dvh), 44px);
+}
+.yr[data-kind="photo"] h3 {
+  font-size: clamp(20px, 3.4dvh, 30px);
+}
+.yr[data-kind="photo"] figure img {
+  height: min(34dvh, 340px);
+}
+
+/* Song slide: no disc/player, the four songs at once + tiny red disclaimer. */
+.yr .yr-song-note {
+  color: var(--berry);
+  font-size: 0.72em;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  margin-top: 2px;
+}
+.yr[data-kind="song"] .yr-page {
+  overflow: hidden;
+}

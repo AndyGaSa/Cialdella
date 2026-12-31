@@ -243,7 +243,7 @@ onBeforeUnmount(()=>{
         </a>
       </figure>
       <div v-if="current.k==='words'" class="yr-tucutus" aria-hidden="true"><span v-for="i in 14" :key="i" :style="{'--i':i}">tucutú</span></div>
-      <div v-if="current.k==='cry'" class="yr-scribble" aria-hidden="true"><span>999999999</span><svg viewBox="0 0 120 44" preserveAspectRatio="none"><path d="M4 30 L34 12 L58 34 L86 10 L116 28"/><path d="M6 16 L40 34 L70 14 L98 32 L114 18"/><path d="M10 38 L46 20 L78 38 L110 22"/></svg></div>
+      <div v-if="current.k==='cry'" class="yr-scribble" aria-hidden="true"><span>999</span><svg class="yr-strike" viewBox="0 0 190 84" preserveAspectRatio="none"><path d="M8 50 L158 36"/></svg><svg class="yr-pencil" viewBox="0 0 132 44"><defs><linearGradient id="yrpencil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd94d"/><stop offset=".45" stop-color="#f5b921"/><stop offset="1" stop-color="#c47f0a"/></linearGradient></defs><polygon points="34,8 108,8 108,36 34,36" fill="url(#yrpencil)"/><polygon points="34,8 108,8 108,17 34,17" fill="#ffe27a"/><polygon points="34,28 108,28 108,36 34,36" fill="#a86a06"/><polygon points="34,8 8,22 34,36" fill="#f2d5a7"/><polygon points="34,15 16,22 34,29" fill="#e0b57e"/><polygon points="8,22 20,18.5 20,25.5" fill="#2b2b2b"/><rect x="108" y="8" width="9" height="28" fill="#b9c4cc"/><rect x="108" y="8" width="9" height="7" fill="#e6edf1"/><rect x="117" y="8" width="12" height="28" rx="4" fill="#ff9db4"/><rect x="117" y="8" width="12" height="8" rx="4" fill="#ffc2d1"/></svg></div>
       <h2>{{current.title}}</h2>
       <h3 v-if="current.line">{{current.line}}</h3>
       <div v-if="current.k==='chart'" class="yr-tape-note" aria-hidden="true">a ver si<br>escribimos<br>un poquito más 🙈</div>
@@ -258,16 +258,10 @@ onBeforeUnmount(()=>{
       <div v-if="current.series" class="yr-bars">
         <div v-for="(v,i) in current.series" :key="i"><small>{{v}}</small><b :style="{height:Math.max(2,v/Math.max(...current.series)*78)+'%'}"></b>{{'EFMAMJJASOND'[i]}}</div>
       </div>
-      <div v-if="current.k==='song'" class="yr-spotify">
-        <div class="yr-spotify-disc" aria-hidden="true"><span>♥</span></div>
-        <div class="yr-spotify-meta"><strong>contigo</strong><span>pablopablo · banda sonora de nuestro 2026</span></div>
-        <input type="range" min="0" :max="audioDuration||0" step="0.1" :value="audioTime" @input="seek" aria-label="Progreso de la canción">
-        <div class="yr-spotify-times"><span>{{clockText(audioTime)}}</span><span>{{clockText(audioDuration)}}</span></div>
-        <button type="button" class="yr-spotify-play" @click="sound" :aria-label="playing?'Pausar música':'Reproducir música'">{{playing?'❚❚':'▶'}}</button>
-      </div>
       <div v-if="current.rows" class="yr-rows" :class="{'yr-topwords':current.k==='mood'}">
         <div v-for="([label,n],i) in current.rows" :key="i" :class="{'yr-pending':current.k==='mood'&&!typed[i]?.started}"><small>0{{i+1}}</small><b v-if="current.k==='mood'" :aria-label="label">{{typed[i]?.text}}<span v-if="typed[i]?.started&&!typed[i]?.done" class="yr-caret" aria-hidden="true">▌</span></b><b v-else>{{label}}</b><strong :class="{'yr-pending':current.k==='mood'&&!typed[i]?.done}">{{n}}</strong></div>
       </div>
+      <p v-if="current.k==='song'" class="yr-song-note">quizás me he saltado alguna 🙈</p>
       <template v-if="photo">
         <figure :key="frame">
           <p v-if="failed">Este archivo no se pudo abrir. <button type="button" class="yr-caption" @click="readPost">verlo en el post ↗</button></p>
