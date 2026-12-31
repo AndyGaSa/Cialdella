@@ -328,7 +328,7 @@ export function createBackend(pb) {
       const personKey = pb.authStore.record?.person_key;
       if (!userId || !pb.authStore.isValid || !(personKey === "fiona" || (preview && personKey === "andy")))
         throw new Error("Sesión caducada");
-      const [posts, token, visits, likes, wishlist] = await Promise.all([
+      const [posts, token, visits, likes] = await Promise.all([
         pb.collection("posts").getFullList({
           filter:
             'status = "published" && created >= "2025-12-31 23:00:00.000Z" && created < "2026-12-31 23:00:00.000Z"',
@@ -349,10 +349,6 @@ export function createBackend(pb) {
             expand: "person",
             sort: "created",
           })
-          .catch(() => []),
-        pb
-          .collection("restaurant_wishlist")
-          .getFullList({ fields: "id,name,place,note,created", sort: "created" })
           .catch(() => []),
       ]);
       if (!pb.authStore.isValid || pb.authStore.record?.id !== userId) throw new Error("Sesión caducada");
@@ -388,7 +384,6 @@ export function createBackend(pb) {
           }),
         visits,
         likes,
-        wishlist,
       };
     },
 

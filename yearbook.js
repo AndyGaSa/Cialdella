@@ -33,7 +33,7 @@ function plain(html) {
   return template.content.textContent.replace(/\s+/g, " ").trim();
 }
 
-export function buildStories({ posts, visits, likes, wishlist = [] }, strip = plain) {
+export function buildStories({ posts, visits, likes }, strip = plain) {
   const journal = posts.filter((p) => p.status === "published" && day(p.created_at).startsWith("2026-"));
   if (!journal.length) return [];
   const authors = {
@@ -261,13 +261,11 @@ export function buildStories({ posts, visits, likes, wishlist = [] }, strip = pl
       tag: "restaurantes juntitos",
       title: "¿volvemos?",
       rows: dinners.slice(0, 3).map((d) => [d.name, d.score + " / 5"]),
-      hasWishes: wishlist.length > 0,
     },
     !dinners.length && {
       k: "wishlist",
       tag: "restaurantes juntitos",
       title: "¿dónde vamos?",
-      hasWishes: wishlist.length > 0,
     },
     loved.length && {
       k: "likes",

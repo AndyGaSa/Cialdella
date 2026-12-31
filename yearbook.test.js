@@ -213,3 +213,23 @@ test("The portrait opens the reel even when earlier photos are added", () => {
   ).find((s) => s.k === "photo");
   expect(story.items[story.startIndex].url).toBe("reflection");
 });
+
+test("Two visits and the oyster wishlist invitation stay separate", () => {
+  const date = "2026-05-11 00:00:00.000Z";
+  const visits = [
+    { name: "Uno", visit_date: date, score: 5 },
+    { name: "Dos", visit_date: date, score: 4.5 },
+  ];
+  const posts = [
+    { id: "one", status: "published", created_at: date, body: "hola", title: "hola", media: [] },
+  ];
+  const story = buildStories(
+    { posts, visits, likes: [], wishlist: [{ name: "Ostras con limón" }] },
+    String,
+  ).find((s) => s.k === "food");
+  expect(story.rows).toEqual([
+    ["Uno", "5 / 5"],
+    ["Dos", "4.5 / 5"],
+  ]);
+  expect(JSON.stringify(story)).not.toContain("Ostras con limón");
+});

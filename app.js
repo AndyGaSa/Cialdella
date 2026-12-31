@@ -848,7 +848,7 @@ export default {
           this.wishlistAvailable = false;
           this.wishlist = [];
         } else {
-          this.wishlistError = "No pude cargar la wishlist. Inténtalo otra vez.";
+          this.wishlistError = "No pude cargar la lista. Inténtalo otra vez.";
         }
       } finally {
         if (request === this.wishlistRequest) this.wishlistLoading = false;
@@ -886,7 +886,7 @@ export default {
       if (
         item.owner !== this.currentUserId ||
         this.wishlistSaving ||
-        !confirm("¿Quitar este sitio de la wishlist?")
+        !confirm("¿Quitar este sitio de la lista?")
       )
         return;
       const userId = this.currentUserId;
@@ -1273,7 +1273,7 @@ export default {
           try {
             await backend.removeRestaurantWish(wishId);
           } catch {
-            alert("La visita se ha guardado, pero no se pudo quitar el sitio de la wishlist.");
+            alert("La visita se ha guardado, pero no se pudo quitar el sitio de la lista.");
           }
         }
         this.restaurantEditor = {

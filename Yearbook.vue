@@ -388,10 +388,9 @@ onBeforeUnmount(()=>{
         </div>
       </template>
       <div v-if="current.k==='food'||current.k==='wishlist'" class="yr-wish">
-        <span>♡ &nbsp; para nuestra próxima cita</span>
-        <strong>¿y si elegimos juntos<br>el siguiente?</strong>
-        <p>{{current.hasWishes?"Te he guardado una sorpresa en nuestra wishlist.":"He hecho una wishlist para los sitios que queremos probar."}}</p>
-        <button type="button" class="yr-wish-btn" @click="goWishlist">Descubrir la wishlist <span aria-hidden="true">↗</span></button>
+        <span>♡ &nbsp; para los dos</span>
+        <strong>He añadido una nueva sección ♡</strong>
+        <button type="button" class="yr-wish-btn" @click="goWishlist">¿Quieres añadir algo? <span aria-hidden="true">↗</span></button>
       </div>
       <p class="yr-copy" v-if="current.copy">{{current.copy}}</p>
       <div v-if="current.links" class="yr-reads">

@@ -2014,8 +2014,7 @@ button:hover {
   font-size: 1.1rem;
 }
 
-.restaurant-tabs,
-.wishlist-form {
+.restaurant-tabs {
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
@@ -2025,22 +2024,81 @@ button:hover {
   background: #e8dbc9;
   font-weight: 700;
 }
+
 .wishlist-form {
-  align-items: end;
-  padding: 18px;
-  border: 1px solid #e8dbc9;
-  border-radius: 18px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
   background: #fffaf6;
+  border: 1px solid #e7cbd4;
+  box-shadow: 0 6px 22px #59223a0a;
+  border-radius: 20px;
+  padding: clamp(16px, 4vw, 24px);
+  margin: 0 0 20px;
+  color: #552038;
+}
+.wishlist-form h3 {
+  font:
+    600 1.35rem/1.15 Fraunces,
+    serif;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+.wishlist-form h3,
+.wishlist-form .wish-note,
+.wishlist-form .primary {
+  grid-column: 1/-1;
 }
 .wishlist-form label {
-  flex: 1 1 140px;
-  min-width: 0;
   display: grid;
-  gap: 5px;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 650;
+  font-size: 0.9rem;
 }
-.wishlist-form input {
+.wishlist-form :is(input, textarea) {
+  display: block;
   width: 100%;
   min-width: 0;
+  box-sizing: border-box;
+  background: white;
+  color: #492334;
+  font-family: inherit;
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 1.4;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #dfc7ce;
+}
+.wishlist-form :is(input, textarea):focus {
+  outline: 2px solid #9c4164;
+  outline-offset: 2px;
+}
+.wishlist-form :is(input, textarea)::placeholder {
+  color: #856b77;
+}
+.wishlist-form textarea {
+  resize: vertical;
+  min-height: 78px;
+}
+.wishlist-form .primary {
+  min-height: 46px;
+  border-radius: 14px;
+  font-weight: 650;
+}
+.wishlist-form .primary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.wish-place {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wish-place svg {
+  flex: none;
+  color: #963450;
 }
 .wishlist-grid {
   display: grid;
@@ -2075,7 +2133,7 @@ button:hover {
 }
 @media (max-width: 960px) {
   .wishlist-form {
-    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
   .wishlist-form .primary {
     width: 100%;
@@ -2136,6 +2194,8 @@ button:hover {
   margin: 0;
 }
 .wish-plus {
+  padding: 0;
+  box-sizing: border-box;
   flex: none;
   display: grid;
   place-items: center;
@@ -2148,6 +2208,13 @@ button:hover {
   font: 400 30px/1 sans-serif;
   cursor: pointer;
   box-shadow: 0 4px 10px #85254726;
+}
+.wish-plus svg {
+  display: block;
+  transition: transform 0.22s ease;
+}
+.wish-plus[aria-expanded="true"] svg {
+  transform: rotate(45deg);
 }
 .wish-plus[aria-expanded="true"] {
   background: #582639;

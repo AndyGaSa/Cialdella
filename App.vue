@@ -282,31 +282,32 @@ export default { ...app, components: { PasswordField, Yearbook } };
           </header>
           <nav v-if="!fromWrapped" class="restaurant-tabs" aria-label="Restaurantes">
             <button type="button" class="ghost" :aria-pressed="restaurantTab === 'visited'" @click="setRestaurantTab('visited')">Visitados</button>
-            <button type="button" class="ghost" :aria-pressed="restaurantTab === 'wishlist'" @click="setRestaurantTab('wishlist')">Wishlist ♡</button>
+            <button type="button" class="ghost" :aria-pressed="restaurantTab === 'wishlist'" @click="setRestaurantTab('wishlist')">Tenemos que ir ♡</button>
           </nav>
           <div v-if="restaurantTab === 'wishlist'" class="wishlist-panel">
             <div class="wish-heading">
-              <div><small>FIO + ANDY &nbsp; ♡</small><h2>Nuestra wishlist</h2>
+              <div><small>FIO + ANDY &nbsp; ♡</small><h2>Tenemos que ir</h2>
                 <p>Para cuando digamos «¿dónde cenamos?»</p>
               </div>
-              <button v-if="wishlistAvailable" class="wish-plus" ref="wishPlus" type="button" :aria-expanded="wishEditor" :aria-label="wishEditor?'Cerrar formulario':'Añadir un sitio'" :disabled="wishlistSaving" @click="toggleWishEditor">{{wishEditor?'×':'+'}}</button>
+              <button v-if="wishlistAvailable" class="wish-plus" ref="wishPlus" type="button" :aria-expanded="wishEditor" :aria-label="wishEditor?'Cerrar formulario':'Añadir un sitio'" :disabled="wishlistSaving" @click="toggleWishEditor"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path d="M12 3v18M3 12h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
             </div>
-            <p v-if="wishlistLoading && !wishlist.length" class="muted" role="status">Cargando wishlist…</p>
-            <p v-else-if="wishlistAvailable === false" class="muted">La wishlist estará disponible cuando se active su almacenamiento.</p>
+            <p v-if="wishlistLoading && !wishlist.length" class="muted" role="status">Cargando sitios…</p>
+            <p v-else-if="wishlistAvailable === false" class="muted">La lista aún no está disponible.</p>
             <form v-if="wishlistAvailable && wishEditor" class="wishlist-form" @keydown.esc.stop.prevent="toggleWishEditor" @submit.prevent="addWish">
-              <label>Restaurante <input ref="wishName" v-model="wishlistForm.name" maxlength="160" required placeholder="¿Dónde vamos?" /></label>
+              <h3>Un plan para los dos</h3>
+              <label>Restaurante <input ref="wishName" v-model="wishlistForm.name" maxlength="160" required placeholder="Nombre del sitio" /></label>
               <label>Lugar <input v-model="wishlistForm.place" maxlength="240" placeholder="Ciudad o dirección" /></label>
-              <label>Nota <input v-model="wishlistForm.note" maxlength="500" placeholder="Algo que queramos probar" /></label>
-              <button class="primary" type="submit" :disabled="wishlistSaving || !wishlistForm.name.trim()">Añadir a wishlist</button>
+              <label class="wish-note">Nota <textarea rows="2" v-model="wishlistForm.note" maxlength="500" placeholder="¿Qué tenemos que probar sí o sí?"></textarea></label>
+              <button class="primary" type="submit" :disabled="wishlistSaving || !wishlistForm.name.trim()">{{wishlistSaving?'Guardando…':'Guardar sitio'}}</button>
             </form>
             <div class="wishlist-grid">
               <article v-for="item in wishlist" :key="item.id" class="wishlist-card">
-                <span class="wishlist-owner" :class="'wishlist-owner--' + item.person">{{ item.person === 'fiona' ? '🌸 Fiona' : item.person === 'andy' ? '🤘 Andy' : 'Perfil' }}</span>
+                <span v-if="!fromWrapped" class="wishlist-owner" :class="'wishlist-owner--' + item.person">{{ item.person === 'fiona' ? '🌸 Fiona' : item.person === 'andy' ? '🤘 Andy' : 'Perfil' }}</span>
                 <h3>{{ item.name }}</h3>
-                <p v-if="item.place" class="muted">📍 {{ item.place }}</p>
+                <p v-if="item.place" class="muted wish-place"><svg aria-hidden="true" width="16" height="18" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 20S2.5 13 2.5 9a7.5 7.5 0 0 1 15 0c0 4-7.5 11-7.5 11Z"/><circle cx="10" cy="9" r="2.5"/></svg>{{ item.place }}</p>
                 <p v-if="item.note">{{ item.note }}</p>
-                <div v-if="item.owner === currentUserId" class="wishlist-actions">
-                  <button v-if="!fromWrapped" class="ghost mini" type="button" :disabled="wishlistSaving" @click="markWishVisited(item)">Ya hemos ido</button>
+                <div v-if="!fromWrapped && item.owner === currentUserId" class="wishlist-actions">
+                  <button class="ghost mini" type="button" :disabled="wishlistSaving" @click="markWishVisited(item)">Ya hemos ido</button>
                   <button class="ghost mini" type="button" :disabled="wishlistSaving" @click="removeWish(item)">Quitar</button>
                 </div>
               </article>
