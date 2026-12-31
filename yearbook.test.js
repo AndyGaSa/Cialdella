@@ -233,3 +233,22 @@ test("Two visits and the oyster wishlist invitation stay separate", () => {
   ]);
   expect(JSON.stringify(story)).not.toContain("Ostras con limón");
 });
+
+test("The gallery uses the lightweight portrait while the original stays on the post", () => {
+  const media = ["a", "b", "full"].map((url) => ({ type: "image", url }));
+  const posts = [
+    {
+      id: "fqu1or4n37rrfnz",
+      status: "published",
+      created_at: "2026-02-13",
+      title: "foto",
+      body: "hola",
+      galleryCover: "small",
+      media,
+    },
+  ];
+  const reel = buildStories({ posts, visits: [], likes: [] }, String).find((s) => s.k === "photo");
+  expect(reel.items[reel.startIndex]).toMatchObject({ url: "small", originalUrl: "full" });
+  expect(media[2].url).toBe("full");
+  expect(reel.items).toHaveLength(3);
+});

@@ -964,10 +964,39 @@ body:has(.yr-link) .page--journal .content {
   white-space: nowrap;
   animation: yr-tucutu 0.85s cubic-bezier(0.2, 1.3, 0.4, 1) var(--delay) both;
 }
+.yr[data-kind="words"] .yr-page .yr-opening {
+  display: grid;
+  grid-template: repeat(4, 1fr) / repeat(3, minmax(0, 1fr));
+  place-items: center;
+  container-type: size;
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 112px;
+}
+.yr-opening span {
+  color: var(--tone);
+  font-size: min(var(--size), 12cqh);
+  font-weight: 780;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  white-space: nowrap;
+  animation: yr-pop-in 0.68s ease-out var(--delay) both;
+}
+@keyframes yr-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6) rotate(var(--r));
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(var(--r));
+  }
+}
+.yr-opening.paused span,
 .yr-tucutus.paused span {
   animation-play-state: paused;
 }
-.yr[data-kind="words"] .yr-page > :not(.yr-tucutus) {
+.yr[data-kind="words"] .yr-page > :not(.yr-opening) {
   flex-shrink: 0;
 }
 .yr[data-kind="words"] footer,
@@ -1062,6 +1091,7 @@ body:has(.yr-link) .page--journal .content {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .yr-opening,
   .yr-tucutus span,
   .yr-hearts i {
     display: none;

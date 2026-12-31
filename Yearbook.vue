@@ -12,6 +12,27 @@ const photo=computed(()=>current.value?.items?.[frame.value]);
 const stroke="9,54 46,49 146,29 151,31 112,40 14,64 10,62 62,46 143,22 147,24 104,42 26,68 18,68 86,52 156,39";
 const previous=ref("");
 const ready=ref(false);
+let galleryPreload;
+function warmGallery(){
+  const reel=slides.value.find(s=>s.k==="photo");
+  const item=reel?.items[reel.startIndex];
+  if(!item)return;
+  const image=new Image();
+  galleryPreload=image;
+  image.fetchPriority="high";
+  image.src=item.url;
+  image.decode().catch(()=>{});
+}
+function photoError(event){
+  if(!event.target.isConnected)return;
+  const item=photo.value;
+  if(item.originalUrl && item.originalUrl!==item.url){
+    item.url=item.originalUrl;
+    return;
+  }
+  failed.value=true;
+  schedule();
+}
 function showFrame(index){
   if(current.value.k==="photo"){
     if(ready.value)previous.value=photo.value.url;
@@ -32,18 +53,29 @@ const confetti=ref([]);
 function scatterWords(){
   const between=(lo,hi)=>lo+Math.random()*(hi-lo);
   const pieces=[];
+  // Keep the opening in individual cells below the copy. Only the later
+  // surprise layer is allowed to spill over the text.
+  for(let i=0;i<12;i++){
+    pieces.push({
+      gridRow:4-Math.floor(i/3),gridColumn:[2,1,3,3,2,1,1,3,2,2,3,1][i],
+      "--r":between(-11,11)+"deg",
+      "--size":between(4.7,7.5)+"cqw",
+      "--delay":(.55+i*1.05+between(0,.16))+"s",
+      "--tone":["var(--rose)","var(--lemon)","var(--ink)","#acf4bd"][i%4]
+    });
+  }
   for(let row=0;row<28;row++){
     const count=row<4?4:6;
     const slots=Array.from({length:count},(_,i)=>i);
     while(slots.length){
       const col=slots.splice(Math.floor(Math.random()*slots.length),1)[0];
-      const i=pieces.length;
+      const i=pieces.length-12;
       pieces.push({
         "--x":((col+between(.18,.82))/count*100)+"%",
         "--y":(row+between(.1,1.2))*3.56+"%",
         "--r":between(-27,27)+"deg",
         "--size":between(3.6,8.2)+"cqw",
-        "--delay":(.7+Math.min(i,16)*.85+Math.max(0,i-16)*.36+between(0,.3))+"s",
+        "--delay":(14+Math.min(i,16)*.60+Math.max(0,i-16)*.36+between(0,.3))+"s",
         "--tone":["var(--rose)","var(--lemon)","var(--ink)","#acf4bd"][Math.floor(Math.random()*4)]
       });
     }
@@ -153,6 +185,7 @@ function close(){
   if(audio.value)audio.value.currentTime=0;
   reader.value?.close();reading.value=null;resumeVideo=false;
   posts.clear();modal.value?.close();shown.value=false;replay.value=true;
+  galleryPreload=null;previous.value="";
   slides.value=[]; slide.value=-1;frame.value=0;error.value="";loading.value=false;
   playing.value=false;resume=false;
 }
@@ -206,6 +239,7 @@ async function begin(){
     if(attempt!==id)return;
     if(!eligible())return close();
     slides.value=buildStories(data);
+    warmGallery();
     for(const post of data.posts)if(post.status==="published")posts.set(post.id,post);
     if(!slides.value.length)error.value="Todavía no hay entradas publicadas de 2026.";
     else {paused.value=reduced.matches;go(0);}
@@ -377,7 +411,7 @@ onBeforeUnmount(()=>{
           <video v-else-if="current.k==='video'" :key="photo.tiktok||photo.url" :src="videoSrc" autoplay muted playsinline controls preload="auto" @error="videoError" @loadeddata="failed=false" @play="e=>{if(!e.target.muted)audio?.pause()}" @volumechange="e=>{if(!e.target.muted)audio?.pause()}"></video>
           <div v-else class="yr-stack">
             <img v-if="previous" :src="previous" alt="">
-            <img :key="frame" class="yr-photo-img" :class="{ready}" @load="photoLoaded" :src="photo.url" decoding="async" :alt="photo.caption||photo.title" @error="failed=true;schedule()">
+            <img :key="frame" class="yr-photo-img" :class="{ready}" @load="photoLoaded" :src="photo.url" decoding="async" :alt="photo.caption||photo.title" @error="photoError">
           </div>
           <figcaption><button type="button" class="yr-caption" @click="readPost">{{photo.date}} · {{photo.caption||photo.title}} ↗</button></figcaption>
         </figure>
@@ -398,8 +432,11 @@ onBeforeUnmount(()=>{
         <button v-for="link in current.links" :key="link.postId" type="button" class="yr-read" @click="readPost(link.postId)">{{link.label}} ↗</button>
       </div>
       <button v-else-if="current.postId" type="button" class="yr-read" @click="readPost">{{current.link}} ↗</button>
+      <div v-if="current.k==='words'" class="yr-opening" :class="{paused}" aria-hidden="true">
+        <span v-for="(piece,i) in confetti.slice(0,12)" :key="i" :style="piece">tucutú</span>
+      </div>
     </section>
-      <div v-if="current?.k==='words'" class="yr-tucutus" :class="{paused}" aria-hidden="true"><span v-for="(piece,i) in confetti" :key="i" :style="piece">tucutú</span></div>
+      <div v-if="current?.k==='words'" class="yr-tucutus" :class="{paused}" aria-hidden="true"><span v-for="(piece,i) in confetti.slice(12)" :key="i" :style="piece">tucutú</span></div>
     <footer>
       <button type="button" v-if="!current" class="yr-primary" :disabled="loading" @click="begin"><svg v-if="!loading&&!error" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3l15 9-15 9z" fill="currentColor"/></svg>{{loading?'abriendo el diario…':error?'volver a intentar':'dale con música'}}</button>
       <template v-else>

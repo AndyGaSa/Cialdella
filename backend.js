@@ -1,5 +1,5 @@
 // Private renditions are separate from the attachments shown in the editor.
-const wrappedVariant = /^wrapped26_([a-z0-9]{15})_(mov|tik|mp4)_[a-z0-9]+\.(mp4|webm)$/i;
+const wrappedVariant = /^wrapped26_([a-z0-9]{15})_(mov|tik|mp4|cover)_[a-z0-9]+\.(mp4|webm|jpg)$/i;
 import PocketBase from "pocketbase";
 
 // Production PocketBase origin (cutover 2026-12-29). Caddy routes only
@@ -370,6 +370,7 @@ export function createBackend(pb) {
           .map((p) => {
             const post = mapPost(pb, p, token);
             post.author = p.expand?.owner?.person_key || "";
+            post.galleryCover = variants.get(p.id + ":cover")?.jpg;
             post.tiktokSources = variants.get(p.id + ":tik");
             for (const media of post.media) {
               if (media.type === "video" && /\.mov$/i.test(media.path))

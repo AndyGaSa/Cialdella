@@ -151,6 +151,11 @@ export function buildStories({ posts, visits, likes }, strip = plain) {
   ];
   // The train-window portrait is the third image in its entry.
   const portrait = photos.filter((item) => item.postId === "fqu1or4n37rrfnz")[2];
+  const cover = portrait && journal.find((post) => post.id === portrait.postId)?.galleryCover;
+  if (cover) {
+    portrait.originalUrl = portrait.url;
+    portrait.url = cover;
+  }
   const max = Math.max(...series);
   const peak = months[series.indexOf(max)];
   const top = Array.from(wordFreq.values())
