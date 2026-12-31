@@ -1646,3 +1646,160 @@ body:has(.yr-link) .page--journal .content {
   font-size: 0.85em;
   font-weight: 650;
 }
+
+/* --- Round: otra vez? / player / fixed photo frame / charcoal scribble --- */
+/* Photo frame never moves or disappears: only the photo crossfades inside
+   a fixed-size frame, and the caption text fades. Same size always. */
+.yr[data-kind="photo"] figure,
+.yr[data-kind="video"] figure {
+  animation: none;
+  transform: rotate(-1.5deg);
+}
+.yr[data-kind="photo"] figure img.yr-photo-img {
+  height: min(34dvh, 340px);
+  object-fit: contain;
+  animation: yr-photo-fade 0.65s ease both;
+}
+@keyframes yr-photo-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.yr figure figcaption {
+  height: 1.5em;
+  animation: yr-caption-fade 0.65s ease both;
+}
+@keyframes yr-caption-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yr[data-kind="photo"] figure img.yr-photo-img,
+  .yr figure figcaption {
+    animation: none;
+  }
+}
+
+/* Compact music player restored (no big disc): play, title, slider, times. */
+.yr .yr-player {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(100%, 380px);
+  margin: 2px auto 4px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: #121212;
+  color: #fff;
+  box-shadow: 5px 6px var(--pop);
+  box-sizing: border-box;
+  text-align: left;
+}
+.yr .yr-player > button {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: 50%;
+  background: #1db954;
+  color: #121212;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.yr .yr-player > button svg {
+  width: 24px;
+  height: 24px;
+}
+.yr .yr-player-meta {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+.yr .yr-player-meta strong {
+  font-size: 1em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.yr .yr-player-meta span {
+  opacity: 0.7;
+  font-size: 0.8em;
+}
+.yr .yr-player-meta input[type="range"] {
+  width: 100%;
+  margin: 8px 0 2px;
+  accent-color: #1db954;
+  touch-action: manipulation;
+}
+.yr .yr-player-meta small {
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78em;
+}
+.yr[data-kind="song"] .yr-rows div {
+  padding: 8px 0;
+}
+
+/* Cry: charcoal S-scribble drawn left to right over the 999 only.
+   No fake pencil, title not struck. */
+.yr[data-kind="cry"] h2 {
+  text-decoration: none;
+  transform: rotate(-2deg);
+}
+.yr .yr-scribble {
+  position: relative;
+  width: 196px;
+  height: 88px;
+}
+.yr .yr-scribble .yr-strike path {
+  fill: none;
+  stroke: #4a4038;
+  stroke-linecap: round;
+  stroke-dasharray: 240;
+  stroke-dashoffset: 0;
+  animation: yr-charcoal 1.1s ease-in-out 0.45s both;
+}
+.yr .yr-scribble .yr-strike path:nth-child(1) {
+  stroke-width: 9;
+  opacity: 0.55;
+  stroke-dasharray: 240;
+}
+.yr .yr-scribble .yr-strike path:nth-child(2) {
+  stroke-width: 6;
+  opacity: 0.8;
+  animation-delay: 0.6s;
+}
+.yr .yr-scribble .yr-strike path:nth-child(3) {
+  stroke-width: 5;
+  opacity: 0.5;
+  animation-delay: 0.75s;
+}
+@keyframes yr-charcoal {
+  from {
+    stroke-dashoffset: 240;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yr .yr-scribble .yr-strike path {
+    animation: none;
+  }
+}
+
+.yr-rows small {
+  flex: none;
+  white-space: nowrap;
+}
