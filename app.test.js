@@ -161,7 +161,7 @@ test("Recovery passwords must be at least 8 characters and match", async () => {
   expect(mismatch.recoveryError).toContain("no coinciden");
 });
 
-test("Initial app load requests posts only and reuses a prefetched result", () => {
+test("Initial app load requests posts plus a tiny restaurant count and reuses a prefetched result", () => {
   const pending = Promise.resolve({ items: [] });
   const calls = [];
   globalThis.window = {
@@ -176,6 +176,9 @@ test("Initial app load requests posts only and reuses a prefetched result", () =
     loadPosts(value) {
       calls.push(value);
     },
+    loadRestaurantCount() {
+      calls.push("restaurant count");
+    },
     loadLikes() {
       throw new Error("Likes should load on navigation");
     },
@@ -184,7 +187,7 @@ test("Initial app load requests posts only and reuses a prefetched result", () =
     },
   };
   methods.initializeApp.call(state);
-  expect(calls).toEqual([pending]);
+  expect(calls).toEqual([pending, "restaurant count"]);
   expect(state.initialPosts).toBeNull();
 });
 

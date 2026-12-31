@@ -64,6 +64,7 @@ function fakePocketBase(seed = {}) {
           calls.push([name + ".getList", page, size, options]);
           return {
             page,
+            totalItems: rows.size,
             totalPages: Math.ceil(rows.size / size),
             items: [...rows.values()].slice((page - 1) * size, page * size),
           };
@@ -435,4 +436,30 @@ test("Desktop pages contain fifteen posts and clamp at the final partial page", 
   expect(first.items).toHaveLength(15);
   expect(first.totalPages).toBe(5);
   expect((await backend.listPosts(5, 15)).items).toHaveLength(11);
+});
+
+test("Restaurant badge uses total count without pulling media", async () => {
+  const pb = fakePocketBase({ restaurants: [{ id: "a" }, { id: "b" }] });
+  expect(await createBackend(pb).countRestaurants()).toBe(2);
+  expect(pb.calls).toEqual([["restaurants.getList", 1, 1, { fields: "id" }]]);
+});
+
+test("Wishlist creates for signed-in owner and exposes profiles distinctly", async () => {
+  const pb = fakePocketBase({
+    restaurant_wishlist: [
+      { id: "a", name: "Ramen", owner: "userandy0000001", expand: { owner: { person_key: "andy" } } },
+      { id: "b", name: "Pizza", owner: "userfiona000001", expand: { owner: { person_key: "fiona" } } },
+    ],
+  });
+  const api = createBackend(pb);
+  expect((await api.listRestaurantWishlist()).map((item) => item.person)).toEqual(["andy", "fiona"]);
+  const a = await api.addRestaurantWish({ name: "  Sushi ", place: " BCN ", note: " Probar " });
+  expect(a.owner).toBe("userandy0000001");
+  expect(a.name).toBe("Sushi");
+  pb.authStore.record = { id: "userfiona000001", person_key: "fiona" };
+  const b = await api.addRestaurantWish({ name: "Pasta", place: "", note: "" });
+  expect(b.owner).toBe("userfiona000001");
+  await api.removeRestaurantWish(b.id);
+  expect((await api.listRestaurantWishlist()).some((item) => item.id === b.id)).toBe(false);
+  expect(pb.calls.some((call) => call[0].startsWith("restaurants."))).toBe(false);
 });

@@ -259,3 +259,32 @@ clean; rehearse it and verify list ordering matches the old site.
    blindly if nothing was written to PocketBase after cutover; otherwise
    reconcile those writes back first using `legacy_id`. Supabase (Cloud
    and homelab) stays intact until Andy expressly approves removing it.
+
+## Wishlist de restaurantes (aditiva)
+
+La pestaña Wishlist requiere la colección independiente `restaurant_wishlist`
+definida en `pb_migrations/1798729200_restaurant_wishlist.js`. Los restaurantes
+visitados no se modifican. Ambos perfiles pueden ver los sitios pendientes; solo
+el perfil que añadió un sitio puede quitarlo o convertirlo en una visita. El
+servidor verifica el propietario contra el identificador autenticado y bloquea
+la edición del propietario. No se crean datos ficticios en producción.
+
+**Despliegue Muse (PocketBase 0.44, Oracle)**: comprobar la versión y la ruta real
+de `pb_migrations` del proceso. Verificar el backup Restic actual y restauración
+en una copia aislada; copiar la migración al directorio configurado y ejecutar
+el comando de migración de PocketBase con el mismo `--dir` y `--migrationsDir`
+del servicio, tras verificar la migración en una instancia desechable.
+Si la colección ya existe, revisar sus campos y reglas, sin sobrescribirla.
+Comprobar el resultado desde el acceso local de administración; no publicar
+credenciales ni abrir el panel a Internet. Antes de activar la función,
+probar en una instancia desechable: anónimo no puede listar/crear, ambos
+usuarios autenticados listan las dos entradas ficticias, crear con otro owner
+es rechazado, actualizar está bloqueado, borrar otro usuario es rechazado,
+borrar propio funciona; comparar cantidades y hashes de restaurantes
+anteriores antes/después. En producción comprobar solo schema/reglas y
+HTTP no autenticado, sin crear registros ni modificar usuarios reales.
+La vista web identifica un 404 de colección no instalada y muestra
+explícitamente que el almacenamiento está pendiente; los visitados siguen
+funcionando. Si se revierte el frontend, se mantiene intacta la colección.
+No ejecutar una eliminación de la colección ni rollback de la base completa
+sin solicitud expresa.
