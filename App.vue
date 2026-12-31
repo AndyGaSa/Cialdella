@@ -140,11 +140,11 @@ export default { ...app, components: { PasswordField } };
   </div>
 </div>
 
-      <div class="page" v-if="gateUnlocked">
-        <aside class="sidebar">
-        <a class="brand brand-link" :class="{ 'brand-compact': view !== 'list' }" href="#" aria-label="Cialdella, volver al inicio" @click.prevent="view = 'list'; loadPosts(); scrollToTop()">
+      <div class="page" v-if="gateUnlocked" :class="{ 'page--journal': view === 'list' || view === 'detail', 'page--detail': view === 'detail' }">
+        <aside class="sidebar" v-if="!isMobile || view !== 'detail'">
+        <a class="brand brand-link" :class="{ 'brand-compact': view !== 'list' && (isMobile || view !== 'detail') }" href="#" aria-label="Cialdella, volver al inicio" @click.prevent="view = 'list'; loadPosts(); scrollToTop()">
           <div class="brand-mark">
-            <img v-if="view === 'list'" class="brand-photo" src="assets/lirios.jpeg" alt="foto de fiona" decoding="async" />
+            <img v-if="view === 'list' || (!isMobile && view === 'detail')" class="brand-photo" src="assets/lirios.jpeg" alt="foto de fiona" decoding="async" />
           </div>
           <div class="brand-text">
             <h1>CIALDELLA</h1>
@@ -157,7 +157,7 @@ export default { ...app, components: { PasswordField } };
           <button class="primary" @click="goSeed">contar tu vida</button>
         </div>
 
-        <div class="sidebar-card likes-card" v-if="view === 'list'" :style="{ background: likesTheme.fiona }" @click="goLikesList('fiona')">
+        <div class="sidebar-card likes-card" v-if="view === 'list' || (!isMobile && view === 'detail')" :style="{ background: likesTheme.fiona }" @click="goLikesList('fiona')">
           <div class="likes-header">
             <h2><span>cosas q le 💖</span><span>a Fiona</span></h2>
             <button class="ghost mini icon-only" type="button" @click.stop="goLikesList('fiona')" aria-label="bichear">
@@ -165,7 +165,7 @@ export default { ...app, components: { PasswordField } };
             </button>
           </div>
         </div>
-        <div class="sidebar-card likes-card" v-if="view === 'list'" :style="{ background: likesTheme.andy }" @click="goLikesList('andy')">
+        <div class="sidebar-card likes-card" v-if="view === 'list' || (!isMobile && view === 'detail')" :style="{ background: likesTheme.andy }" @click="goLikesList('andy')">
           <div class="likes-header">
             <h2><span>cosas q le 💖</span><span>a Andy</span></h2>
             <button class="ghost mini icon-only" type="button" @click.stop="goLikesList('andy')" aria-label="bichear">
@@ -173,7 +173,7 @@ export default { ...app, components: { PasswordField } };
             </button>
           </div>
         </div>
-        <div class="sidebar-card restaurants-card" v-if="view === 'list'" @click="goRestaurantsList">
+        <div class="sidebar-card restaurants-card" v-if="view === 'list' || (!isMobile && view === 'detail')" @click="goRestaurantsList">
           <div class="restaurants-card-copy">
             <h2><span>restaurantes</span><span>juntitos</span></h2>
             <p>letterboxd pero con comida y recuerdos</p>

@@ -174,6 +174,9 @@ export default {
         this.initializeApp();
       }
     },
+    view() {
+      this.scrollToTop();
+    },
   },
   beforeUnmount() {
     if (this.mediaQuery && this.handleMediaChange) {
@@ -618,6 +621,7 @@ export default {
       this.syncEditorHtml("restaurant");
     },
     scrollToTop() {
+      document.querySelector(".content")?.scrollTo({ top: 0, left: 0, behavior: "auto" });
       window.scrollTo({ top: 0, left: 0, behavior: "auto" });
     },
     async submitGate() {
@@ -730,7 +734,7 @@ export default {
       await this.loadPosts(null, page);
       if (this.postPage === page) {
         await this.$nextTick();
-        document.querySelector(".post-grid")?.scrollIntoView({ block: "start", behavior: "auto" });
+        this.scrollToTop();
       }
     },
     async loadPosts(pending = null, page = 1) {

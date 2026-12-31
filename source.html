@@ -64,7 +64,7 @@
       }
       [data-fiesta="nuevo"] {
         --tone: #192955; --trim: #976113; --wash: #cdd7fa; --paper: #fff4d8;
-        --wish: "✧  ¡Feliz Año Nuevo!  ✧";
+        --wish: "✧  Sorpresa a medianoche  ✧";
       }
       [data-fiesta="reyes"] {
         --tone: #512e77; --trim: #96530e; --wash: #e2d2fc; --paper: #fff2ce;
@@ -642,7 +642,7 @@
         const style = document.createElement("style")
         style.textContent = `
           html:root[data-fiesta="nuevo"] {
-            --tone:#66394d; --trim:#ad4864; --wash:#efdfe3; --paper:#fffcf9;
+            --tone:#66394d; --trim:#ad4864; --wash:#efdfe3; --paper:#fffcf9; --toast:"✧  Sorpresa a medianoche  ✧";
           }
           html:root[data-fiesta="nuevo"] :is(.brand,.gate-card,.sidebar-card,.post-card,.post-detail):not(.post-detail--draft,.post-card--draft) {
             background:#ffffffed;
@@ -911,6 +911,8 @@
         let introVisible=false
         let entered=false
         let dispose
+        let unlockTimer
+        const localNewYearDate = new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid"})
         function refresh() {
           if (root.dataset.fiesta!=="nuevo" || document.hidden) {
             if (introVisible) entered=false
@@ -921,8 +923,18 @@
             return
           }
           if (!stopSnow) stopSnow=snowfall()
-          const date=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid"}).format(new Date())
-          const year=Number(date.slice(0,4))+Number(date.slice(5,7)==="12")
+          const date=localNewYearDate.format(new Date())
+          const unlocked=date.slice(5,7)!=="12"
+          if (!unlocked) {
+            root.removeAttribute("data-newyear-revealed")
+            root.style.removeProperty("--toast")
+            if (!unlockTimer) unlockTimer=setTimeout(()=>{ unlockTimer=null; refresh() },1000)
+            return
+          }
+          clearTimeout(unlockTimer)
+          unlockTimer=null
+          const year=Number(date.slice(0,4))
+          root.setAttribute("data-newyear-revealed","")
           root.style.setProperty("--toast",'"✧  '+year+'  ·  Feliz Año Nuevo  ✧"')
           if (entered || dispose || !document.querySelector("#app.vue-ready .page")) return
           entered=true

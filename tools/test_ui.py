@@ -16,7 +16,7 @@ class Quiet(SimpleHTTPRequestHandler):
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory='_site'))
 threading.Thread(target=server.serve_forever, daemon=True).start()
 url = f'http://127.0.0.1:{server.server_port}/'
-posts = [{'id': f'fake{i:011d}', 'title': f'Entrada {i}', 'body': '<p>Historia de prueba</p>',
+posts = [{'id': f'fake{i:011d}', 'title': f'Entrada {i}', 'body': '<p>Historia de prueba</p>'*70,
           'status': 'published', 'owner': 'fakeUser', 'created': '2026-12-30 12:00:00.000Z'}
          for i in range(71)]
 user = {'id': 'fakeUser', 'person_key': 'fiona', 'collectionId': 'users', 'collectionName':'users'}
@@ -24,9 +24,10 @@ enc = lambda x: base64.urlsafe_b64encode(json.dumps(x).encode()).decode().rstrip
 token = enc({'alg':'HS256'}) + '.' + enc({'exp': 2000000000, 'id':user['id']}) + '.fake'
 
 def exercise(browser, width, height, reduced='no-preference'):
-    context = browser.new_context(viewport={'width': width,'height':height}, reduced_motion=reduced)
+    context = browser.new_context(viewport={'width': width,'height':height}, reduced_motion=reduced, timezone_id='America/Los_Angeles')
     page = context.new_page()
-    page.clock.set_fixed_time(datetime(2026,12,31,12,tzinfo=timezone.utc))
+    before_midnight=width==1366
+    page.clock.set_fixed_time(datetime(2026,12,31,22,59,59,tzinfo=timezone.utc) if before_midnight else datetime(2026,12,31,23,0,1,tzinfo=timezone.utc))
     errors=[]; requests=[]
     page.on('pageerror', lambda error: errors.append(str(error)))
     def mock(route):
@@ -60,6 +61,18 @@ def exercise(browser, width, height, reduced='no-preference'):
     expect(page.locator('.year-sparks')).to_have_count(0)
     page.locator('.gate-form input[type=password]').fill('synthetic-password')
     page.get_by_role('button',name='entrar',exact=True).click()
+    if before_midnight:
+        expect(page.locator('.page')).to_be_visible()
+        page.wait_for_timeout(1200)
+        expect(page.locator('.year-intro')).to_have_count(0)
+        expect(page.locator('.year-sparks')).to_have_count(0)
+        assert not page.locator('html').get_attribute('data-newyear-revealed')
+        assert 'Feliz Año Nuevo' not in page.locator('body').inner_text()
+        assert 'Feliz Año Nuevo' not in page.locator('.brand-text').evaluate('(e)=>getComputedStyle(e,"::after").content')
+        assert 'Sorpresa a medianoche' in page.locator('.brand-text').evaluate('(e)=>getComputedStyle(e,"::after").content')
+        snow=snapshot('.winter-flurries'); page.wait_for_timeout(300)
+        assert snow!=snapshot('.winter-flurries'), 'Winter snow must stay active before midnight'
+        page.clock.set_fixed_time(datetime(2026,12,31,23,0,0,tzinfo=timezone.utc))
     page.wait_for_selector('.year-sparks',state='attached')
     page.wait_for_timeout(180)
     first=snapshot('.winter-flurries'); fire=snapshot('.year-sparks')
@@ -79,6 +92,16 @@ def exercise(browser, width, height, reduced='no-preference'):
     if is_desktop:
         # All three links must fit before scrolling, including at 1280x720.
         assert links.evaluate_all('(cards) => cards.every(c => {const r=c.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})')
+        shell=page.evaluate('''() => {let a=document.querySelector('.sidebar'),b=document.querySelector('.content'),photo=document.querySelector('.brand-photo');
+            return {a:a.getBoundingClientRect().toJSON(),b:b.getBoundingClientRect().toJSON(),height:innerHeight,
+            photo:photo.getBoundingClientRect().height,overflow:b.scrollHeight>b.clientHeight,sideOverflow:a.scrollHeight>a.clientHeight+1}}''')
+        assert abs(shell['a']['top']-shell['b']['top'])<1 and abs(shell['a']['bottom']-shell['b']['bottom'])<1, shell
+        assert shell['a']['bottom']<=height and shell['a']['top']>=0, shell
+        assert not shell['sideOverflow'], shell
+        assert shell['overflow'], shell
+        assert page.evaluate('document.documentElement.scrollHeight <= innerHeight+1')
+        assert shell['photo']>80 if height<=768 else shell['photo']>250, shell
+        print(f'{width}x{height} aligned shell, photo {shell["photo"]:.0f}px, bottom {shell["a"]["bottom"]:.0f}px',flush=True)
         bounds=links.evaluate_all('(cards) => cards.map(c=>({top:c.getBoundingClientRect().top,bottom:c.getBoundingClientRect().bottom}))')
         print(f'{width}x{height} sidebar initial card bounds: {bounds}',flush=True)
         page.mouse.move(width-10,height/2)
@@ -93,6 +116,27 @@ def exercise(browser, width, height, reduced='no-preference'):
         assert links.nth(i).is_visible()
     prev=page.get_by_role('button',name='Página anterior'); nxt=page.get_by_role('button',name='Página siguiente')
     assert not prev.is_enabled()
+    # Open a long post after scrolling the list; detail must scroll internally
+    # on desktop, with the left panel present. Mobile omits the sidebar.
+    cards.last.scroll_into_view_if_needed()
+    if is_desktop:
+        page.locator('.content').evaluate('(e)=>e.scrollTop=e.scrollHeight')
+        assert page.locator('.content').evaluate('(e)=>e.scrollTop')>0
+    cards.last.click()
+    expect(page.locator('.post-detail')).to_be_visible()
+    if is_desktop:
+        expect(page.locator('.sidebar')).to_be_visible()
+        expect(page.locator('.sidebar .likes-card,.sidebar .restaurants-card')).to_have_count(3)
+        assert page.locator('.content').evaluate('(e)=>e.scrollTop')<4
+        assert page.locator('.content').evaluate('(e)=>e.scrollHeight>e.clientHeight')
+        page.locator('.content').evaluate('(e)=>e.scrollTop=e.scrollHeight')
+        assert page.locator('.content').evaluate('(e)=>e.scrollTop')>0
+        assert page.evaluate("Math.abs(document.querySelector('.sidebar').getBoundingClientRect().bottom-document.querySelector('.content').getBoundingClientRect().bottom)<1")
+    else:
+        expect(page.locator('.sidebar')).to_have_count(0)
+    page.get_by_role('button',name='← volver').click()
+    expect(cards).to_have_count(size)
+    expect(brand).to_be_visible()
     # Click the bouquet and card whitespace independently from page two.
     nxt.click(); expect(page.locator('.post-pagination span')).to_have_text(f'2 de {total}')
     brand.locator('img.brand-photo').click()
@@ -133,6 +177,6 @@ def exercise(browser, width, height, reduced='no-preference'):
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None, args=['--no-sandbox'])
-    for params in [(390,844), (1366,768), (1280,720,'reduce')]: exercise(browser,*params)
+    for params in [(390,844), (1366,768), (1280,720,'reduce'), (1920,1080)]: exercise(browser,*params)
     browser.close()
 server.shutdown()
