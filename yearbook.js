@@ -30,7 +30,7 @@ function plain(html) {
   return template.content.textContent.replace(/\s+/g, " ").trim();
 }
 
-export function buildStories({ posts, visits, likes }, strip = plain) {
+export function buildStories({ posts, visits, likes, wishlist = [] }, strip = plain) {
   const journal = posts.filter((p) => p.status === "published" && day(p.created_at).startsWith("2026-"));
   if (!journal.length) return [];
   const authors = {
@@ -41,7 +41,7 @@ export function buildStories({ posts, visits, likes }, strip = plain) {
   const days = new Set();
   const photos = [],
     movies = [],
-    songs = [];
+    tracks = [];
   const wordFreq = new Map();
   const stop = new Set(
     "que los las una uno unos unas del con por para como pero más mas muy ya nos les esta este esto eso esa ese hay han has sido ser son era fue han tiene tener todo toda todos todas cuando donde quien también tambien porque pues así asi sin sobre entre hasta desde luego solo sola tan tanto mucha mucho muchas muchos otro otra otros otras mismo misma cada vez día dia días dias hoy ayer mañana manana noche casa".split(
@@ -91,7 +91,26 @@ export function buildStories({ posts, visits, likes }, strip = plain) {
         laughPost = post;
       }
     }
-    const track = /spotify|canci[oó]n|canciones|playlist|m[uú]sica|escuchando|banda sonora|open\.spotify/i;
+    // Named songs only: the music slide is a Spotify-style card, never our photos.
+    for (const [pattern, label] of [
+      [/contigo de pablopablo/i, "contigo · pablopablo"],
+      [/cuando sea grande de alleh/i, "cuando sea grande · alleh"],
+      [/taranta de alicante de yerai/i, "taranta de alicante · yerai cortés"],
+    ])
+      if (pattern.test(body) && !tracks.some((t) => t[0] === label))
+        tracks.push([label, Number(d.slice(8)) + " " + months[Number(d.slice(5, 7)) - 1]]);
+    // TikTok links live in the body, not in media: they are videos too.
+    for (const match of (post.body || "").matchAll(
+      /https:\/\/(?:(?:www|m)\.)?tiktok\.com\/@[\w.-]+\/video\/(\d{15,21})\/?|https:\/\/(?:(?:vm|vt)\.tiktok\.com\/|(?:www\.)?tiktok\.com\/t\/)([\w-]+)\/?/gi,
+    ))
+      if (!movies.some((m) => m.tiktok === match[0]))
+        movies.push({
+          tiktok: match[0],
+          postId: post.id,
+          title: post.title,
+          date: d.slice(8) + " " + months[Number(d.slice(5, 7)) - 1],
+          caption: "",
+        });
     for (const media of post.media || []) {
       const item = {
         url: media.url,
@@ -100,13 +119,17 @@ export function buildStories({ posts, visits, likes }, strip = plain) {
         date: d.slice(8) + " " + months[Number(d.slice(5, 7)) - 1],
         caption: media.caption,
       };
-      if (media.type === "image") {
-        photos.push(item);
-        if (track.test([post.title, media.caption, body].join(" "))) songs.push(item);
-      }
+      if (media.type === "image") photos.push(item);
       if (media.type === "video") movies.push(item);
     }
   }
+  // Andy's order: the 8 March photo first, the old photo 9 second.
+  const mar8 = photos.find((item) => item.date.endsWith("8 marzo"));
+  const ninth = photos[8];
+  const orderedPhotos = [
+    ...[mar8, ninth].filter(Boolean),
+    ...photos.filter((item) => item !== mar8 && item !== ninth),
+  ];
   const max = Math.max(...series);
   const peak = months[series.indexOf(max)];
   const top = Array.from(wordFreq.values())
@@ -188,11 +211,11 @@ export function buildStories({ posts, visits, likes }, strip = plain) {
       postId: laughPost.id,
       link: "q nos hizo tanta gracia??",
     },
-    photos.length && {
+    orderedPhotos.length && {
       k: "photo",
       tag: "mira esta",
-      title: photos.length === 1 ? "1 fotito" : photos.length + " fotitos",
-      items: photos,
+      title: orderedPhotos.length === 1 ? "1 fotito" : orderedPhotos.length + " fotitos",
+      items: orderedPhotos,
     },
     movies.length && {
       k: "video",
@@ -200,18 +223,27 @@ export function buildStories({ posts, visits, likes }, strip = plain) {
       title: movies.length === 1 ? "1 vídeo" : movies.length + " vídeos",
       items: movies,
     },
-    songs.length && {
+    tracks.length && {
       k: "song",
       tag: "cuando hablábamos de música",
       title: "¿te suena?",
-      items: songs,
+      rows: tracks,
     },
     dinners.length && {
       k: "food",
       tag: "restaurantes juntitos",
       title: "¿volvemos?",
       rows: dinners.slice(0, 3).map((d) => [d.name, d.score + " / 5"]),
-      copy: dinners.length > 3 ? "nuestro top 3" : "",
+      copy: "hay que añadir más 🙈",
+    },
+    {
+      k: "wishlist",
+      tag: "y en 2027…",
+      title: "wishlist ♡",
+      rows: wishlist.length
+        ? wishlist.map((w) => [w.name, w.place || w.note || "pendiente"])
+        : [["aún por añadir", "2027"]],
+      copy: wishlist.length ? "he añadido uno q te va a encantar" : "sitios a los q tenemos q ir juntitos",
     },
     loved.length && {
       k: "likes",

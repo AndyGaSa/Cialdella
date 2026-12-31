@@ -11,6 +11,24 @@ const photo=computed(()=>current.value?.items?.[frame.value]);
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 const posts=new Map();
 const reading=ref(null),reader=ref(null),shown=ref(false),replay=ref(false);
+const tiktokSrc=ref(""), audioTime=ref(0), audioDuration=ref(0);
+const clockText=(value)=>{const t=Math.max(0,Math.floor(value||0));return Math.floor(t/60)+":"+String(t%60).padStart(2,"0");};
+async function loadTiktok(url){
+  tiktokSrc.value="";
+  try{
+    const token=JSON.parse(localStorage.getItem("pocketbase_auth")||"{}").token;
+    const alias=new URL(url).pathname.split("/").filter(Boolean).pop();
+    if(!token||!/^[\w-]{1,80}$/.test(alias))throw new Error("alias");
+    const base="https://cialdella-api.andygarcia.dev/api/tiktok/";
+    const response=await fetch(base+alias,{headers:{Authorization:token},redirect:"error",cache:"no-store"});
+    if(!response.ok)throw new Error("ticket");
+    const ticket=await response.text();
+    if(!/^[\w-]{43}$/.test(ticket))throw new Error("ticket");
+    if(photo.value?.tiktok===url)tiktokSrc.value=base+"play/"+ticket;
+  }catch{if(photo.value?.tiktok===url)failed.value=true;}
+}
+watch(photo,(item)=>{if(item?.tiktok)loadTiktok(item.tiktok);else tiktokSrc.value="";});
+function seek(event){if(audio.value&&audioDuration.value)audio.value.currentTime=Number(event.target.value);}
 let resumeVideo=false;
 const testMode=()=>location.hash==="#wrapped-test";
 function eligible(){
@@ -18,7 +36,7 @@ function eligible(){
   return record?.id===props.user && canView(record?.person_key,Date.now(),location.hash);
 }
 const introKey="cialdella:2026:intro:"+props.user;
-let clock, timer, attempt=0, offered=false, down, resume=false;
+let clock, timer, attempt=0, offered=false, down, resume=false, shuffled=false;
 function tick(){
   active.value=eligible();
   if(!active.value){if(modal.value?.open)close();if(Date.now()>=Date.parse("2027-01-02T23:00:00Z"))clearInterval(clock);return;}
@@ -89,20 +107,23 @@ async function begin(){
 }
 function schedule(){
   clearTimeout(timer);
-  if(reading.value||paused.value||document.hidden||!current.value||current.value.k==="end")return;
+  // Sections advance only by hand. Photos shuffle on their own every ~1.25s.
+  if(reading.value||paused.value||document.hidden||current.value?.k!=="photo")return;
+  const items=current.value.items;
+  if(!items||items.length<2)return;
   timer=setTimeout(()=>{
-    const items=current.value?.items;
-    // Sample the whole year during autoplay. The arrows still visit every item.
-    if(items && frame.value<items.length-1){
-      frame.value=Math.min(items.length-1,frame.value+Math.max(1,Math.ceil((items.length-1)/3)));
-      failed.value=false;schedule();
-    }
-    else go(slide.value+1);
-  },current.value.k==="video"?10500:photo.value?4500:current.value.k==="first"?10000:7200);
+    // First jump lands on photo 9 (second in order), then it shuffles.
+    let next=shuffled?frame.value:Math.min(1,items.length-1);
+    shuffled=true;
+    while(next===frame.value)next=Math.floor(Math.random()*items.length);
+    frame.value=next;failed.value=false;schedule();
+  },1250);
 }
 function go(i){
   if(reading.value||i<0||i>=slides.value.length)return;
-  slide.value=i;frame.value=0;failed.value=false;schedule();
+  slide.value=i;
+  // Photos start on the first one (8 March), then shuffle.
+  frame.value=0;shuffled=false;failed.value=false;schedule();
 }
 function move(delta){
   const len=current.value.items.length;
@@ -151,7 +172,7 @@ onBeforeUnmount(()=>{
   @keydown.left.prevent="go(slide-1)" @keydown.right.prevent="go(slide+1)"
   @touchstart.passive="down=$event.touches[0]" @touchend.passive="swipe"
   :data-kind="current?.k||'cover'">
-  <audio ref="audio" src="assets/tucu-2026.mp3" preload="none" loop @playing="playing=true" @pause="playing=false"></audio>
+  <audio ref="audio" src="assets/tucu-2026.mp3" preload="metadata" loop @playing="playing=true" @pause="playing=false" @timeupdate="audioTime=$event.target.currentTime" @loadedmetadata="audioDuration=$event.target.duration"></audio>
   <div class="yr-shell">
     <header>
       <div class="yr-steps" v-if="current"><i v-for="(_,i) in slides" :key="i" :class="{seen:i<=slide}"></i></div>
@@ -189,13 +210,20 @@ onBeforeUnmount(()=>{
       <div v-if="current.series" class="yr-bars">
         <div v-for="(v,i) in current.series" :key="i"><small>{{v}}</small><b :style="{height:Math.max(2,v/Math.max(...current.series)*78)+'%'}"></b>{{'EFMAMJJASOND'[i]}}</div>
       </div>
+      <div v-if="current.k==='song'" class="yr-spotify">
+        <div class="yr-spotify-disc" aria-hidden="true"><span>♥</span></div>
+        <div class="yr-spotify-meta"><strong>tucu tucu</strong><span>banda sonora de nuestro 2026</span></div>
+        <input type="range" min="0" :max="audioDuration||0" step="0.1" :value="audioTime" @input="seek" aria-label="Progreso de la canción">
+        <div class="yr-spotify-times"><span>{{clockText(audioTime)}}</span><span>{{clockText(audioDuration)}}</span></div>
+        <button type="button" class="yr-spotify-play" @click="sound" :aria-label="playing?'Pausar música':'Reproducir música'">{{playing?'❚❚':'▶'}}</button>
+      </div>
       <div v-if="current.rows" class="yr-rows">
         <div v-for="([label,n],i) in current.rows" :key="i"><small>0{{i+1}}</small><b>{{label}}</b><strong>{{n}}</strong></div>
       </div>
       <template v-if="photo">
         <figure :key="frame">
           <p v-if="failed">Este archivo no se pudo abrir.</p>
-          <video v-else-if="current.k==='video'" :src="photo.url" muted playsinline :autoplay="!paused" controls @error="failed=true" @play="e=>{if(!e.target.muted)audio?.pause()}" @volumechange="e=>{if(!e.target.muted)audio?.pause()}"></video>
+          <video v-else-if="current.k==='video'" :src="photo.tiktok?tiktokSrc:photo.url" muted playsinline controls @error="failed=true" @play="e=>{if(!e.target.muted)audio?.pause()}" @volumechange="e=>{if(!e.target.muted)audio?.pause()}"></video>
           <img v-else :src="photo.url" decoding="async" :alt="photo.caption||photo.title" @error="failed=true">
           <figcaption><button type="button" class="yr-caption" @click="readPost">{{photo.date}} · {{photo.caption||photo.title}} ↗</button></figcaption>
         </figure>

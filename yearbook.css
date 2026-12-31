@@ -39,6 +39,8 @@ body:has(.yr[open]) {
   overflow: hidden;
 }
 .yr {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   --bg: var(--rose);
   --ink: var(--fig);
   --pop: var(--berry);
@@ -731,4 +733,76 @@ body:has(.yr-link) .page--journal .content {
   text-decoration-thickness: 0.09em;
   transform: rotate(-3deg);
   margin: 2dvh 0;
+}
+
+.yr button,
+.yr figure img,
+.yr figure video {
+  touch-action: manipulation;
+}
+.yr figure img {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.yr-spotify {
+  width: min(100%, 360px);
+  margin: 6px auto;
+  padding: 18px;
+  border-radius: 20px;
+  background: #121212;
+  color: #fff;
+  text-align: center;
+  box-shadow: 5px 6px var(--pop);
+}
+.yr-spotify-disc {
+  width: 128px;
+  height: 128px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: repeating-radial-gradient(circle, #2a2a2a 0 3px, #171717 3px 6px);
+}
+.yr-spotify-disc span {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #1db954;
+  color: #121212;
+  font-size: 24px;
+}
+.yr-spotify-meta strong,
+.yr-spotify-meta span {
+  display: block;
+}
+.yr-spotify-meta span {
+  opacity: 0.7;
+  font-size: 0.85em;
+}
+.yr-spotify input[type="range"] {
+  width: 100%;
+  margin: 16px 0 4px;
+  accent-color: #1db954;
+  touch-action: manipulation;
+}
+.yr-spotify-times {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78em;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+.yr-spotify-play {
+  width: 56px;
+  height: 56px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #121212;
+  font-size: 20px;
+  cursor: pointer;
 }

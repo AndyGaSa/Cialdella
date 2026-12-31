@@ -22,7 +22,7 @@ test("Shared journal, calendar boundaries and mixed media", () => {
   const post = {
     created_at: "2025-12-31 23:00:00.000Z",
     title: "Disco",
-    body: "Te quiero jajaja spotify",
+    body: "Te quiero jajaja escuchando contigo de pablopablo",
     status: "published",
     media: [
       { type: "image", url: "one" },
@@ -45,7 +45,10 @@ test("Shared journal, calendar boundaries and mixed media", () => {
   expect(stories[0].title).toBe("1");
   expect(stories.find((s) => s.k === "chart").series[0]).toBe(1);
   expect(stories.find((s) => s.k === "mood").tag).toBe("palabras que más hemos usado");
-  for (const k of ["song", "photo", "video"]) expect(stories.find((s) => s.k === k).items.length).toBe(1);
+  for (const k of ["photo", "video"]) expect(stories.find((s) => s.k === k).items.length).toBe(1);
+  const song = stories.find((s) => s.k === "song");
+  expect(song.items).toBeUndefined();
+  expect(song.rows).toEqual([["contigo · pablopablo", "1 enero"]]);
 });
 
 test("Quotes and laughter come verbatim from shared entries, with links back", () => {
@@ -77,4 +80,45 @@ test("Count authors by final A: with A Andy, without A Fiona", () => {
   ]);
   expect(slide.title).toBe("yo, Andy");
   expect(slide.copy).toBe("contado por la A final: con A, Andy; sin A, Fio");
+});
+
+test("Videos count stored, external poem and TikTok body links; photos reorder 8 March then photo 9", () => {
+  const media = Array.from({ length: 10 }, (_, i) => ({ type: "image", url: "p" + (i + 1) }));
+  const posts = [
+    { id: "a", title: "fotos", body: "hola", status: "published", created_at: "2026-02-01", media },
+    {
+      id: "b",
+      title: "marzo",
+      body: "contigo de pablopablo",
+      status: "published",
+      created_at: "2026-03-08",
+      media: [{ type: "image", url: "mar8" }],
+    },
+    {
+      id: "c",
+      title: "poema",
+      body: "poema",
+      status: "published",
+      created_at: "2026-02-04",
+      media: [{ type: "video", url: "https://example.com/poema.mp4" }],
+    },
+    {
+      id: "d",
+      title: "gusano",
+      body: "mira https://vm.tiktok.com/ZGdVfDvQc/ esto",
+      status: "published",
+      created_at: "2026-12-30",
+      media: [],
+    },
+  ];
+  const stories = buildStories({ posts, visits: [], likes: [] }, (s) => s);
+  const video = stories.find((s) => s.k === "video");
+  expect(video.title).toBe("2 vídeos");
+  expect(video.items.map((i) => i.url || i.tiktok)).toEqual([
+    "https://example.com/poema.mp4",
+    "https://vm.tiktok.com/ZGdVfDvQc/",
+  ]);
+  const photo = stories.find((s) => s.k === "photo");
+  expect(photo.items.slice(0, 2).map((i) => i.url)).toEqual(["mar8", "p9"]);
+  expect(photo.items.length).toBe(11);
 });

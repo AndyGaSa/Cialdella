@@ -326,7 +326,7 @@ export function createBackend(pb) {
       const personKey = pb.authStore.record?.person_key;
       if (!userId || !pb.authStore.isValid || !(personKey === "fiona" || (preview && personKey === "andy")))
         throw new Error("Sesión caducada");
-      const [posts, token, visits, likes] = await Promise.all([
+      const [posts, token, visits, likes, wishlist] = await Promise.all([
         pb.collection("posts").getFullList({
           filter:
             'status = "published" && created >= "2025-12-31 23:00:00.000Z" && created < "2026-12-31 23:00:00.000Z"',
@@ -348,6 +348,10 @@ export function createBackend(pb) {
             sort: "created",
           })
           .catch(() => []),
+        pb
+          .collection("restaurant_wishlist")
+          .getFullList({ fields: "id,name,place,note,created", sort: "created" })
+          .catch(() => []),
       ]);
       if (!pb.authStore.isValid || pb.authStore.record?.id !== userId) throw new Error("Sesión caducada");
       return {
@@ -356,11 +360,15 @@ export function createBackend(pb) {
           .map((p) => {
             const post = mapPost(pb, p, token);
             post.author = p.expand?.owner?.person_key || "";
-            post.media = post.media.filter((m) => m.path && m.url && m.url !== m.external_url);
+            // Stored files only, except external videos (the poem) which play from their URL.
+            post.media = post.media.filter(
+              (m) => m.url && ((m.path && m.url !== m.external_url) || m.type === "video"),
+            );
             return post;
           }),
         visits,
         likes,
+        wishlist,
       };
     },
 
