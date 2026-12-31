@@ -11,7 +11,19 @@ const photo=computed(()=>current.value?.items?.[frame.value]);
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 const posts=new Map();
 const reading=ref(null),reader=ref(null),shown=ref(false),replay=ref(false);
-const tiktokSrc=ref(""), audioTime=ref(0), audioDuration=ref(0);
+const tiktokSrc=ref(""), audioTime=ref(0), audioDuration=ref(0), audioSrc=ref("");
+let audioLoading=null;
+function loadAudio(){
+  if(audioSrc.value)return Promise.resolve();
+  if(audioLoading)return audioLoading;
+  // The MP3 ships base64-encoded (text) so it can go through the GitHub snapshot push.
+  audioLoading=fetch("assets/contigo.b64").then((r)=>{if(!r.ok)throw new Error("audio");return r.text();}).then((text)=>{
+    const bin=atob(text.replace(/\s/g,"")), bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    audioSrc.value=URL.createObjectURL(new Blob([bytes],{type:"audio/mpeg"}));
+  }).catch(()=>{audioLoading=null;});
+  return audioLoading;
+}
 const clockText=(value)=>{const t=Math.max(0,Math.floor(value||0));return Math.floor(t/60)+":"+String(t%60).padStart(2,"0");};
 async function loadTiktok(url){
   tiktokSrc.value="";
@@ -48,7 +60,7 @@ function tick(){
 }
 function open(){
   if(!eligible()||!modal.value||modal.value.open)return;
-  modal.value.showModal();shown.value=true;
+  modal.value.showModal();shown.value=true;loadAudio();
   try{localStorage.setItem(introKey,"1");}catch {}
 }
 function close(){
@@ -82,10 +94,12 @@ function back(){
   resumeVideo=false;
   schedule();
 }
-function sound(){
+async function sound(){
   const el=audio.value;
   if(!el)return;
   if(!el.paused){el.pause();return;}
+  await loadAudio();
+  await nextTick();
   el.play().catch(()=>{playing.value=false;});
 }
 async function begin(){
@@ -172,7 +186,7 @@ onBeforeUnmount(()=>{
   @keydown.left.prevent="go(slide-1)" @keydown.right.prevent="go(slide+1)"
   @touchstart.passive="down=$event.touches[0]" @touchend.passive="swipe"
   :data-kind="current?.k||'cover'">
-  <audio ref="audio" src="assets/tucu-2026.mp3" preload="metadata" loop @playing="playing=true" @pause="playing=false" @timeupdate="audioTime=$event.target.currentTime" @loadedmetadata="audioDuration=$event.target.duration"></audio>
+  <audio ref="audio" :src="audioSrc||undefined" preload="metadata" loop @playing="playing=true" @pause="playing=false" @timeupdate="audioTime=$event.target.currentTime" @loadedmetadata="audioDuration=$event.target.duration"></audio>
   <div class="yr-shell">
     <header>
       <div class="yr-steps" v-if="current"><i v-for="(_,i) in slides" :key="i" :class="{seen:i<=slide}"></i></div>
@@ -213,7 +227,7 @@ onBeforeUnmount(()=>{
       </div>
       <div v-if="current.k==='song'" class="yr-spotify">
         <div class="yr-spotify-disc" aria-hidden="true"><span>♥</span></div>
-        <div class="yr-spotify-meta"><strong>tucu tucu</strong><span>banda sonora de nuestro 2026</span></div>
+        <div class="yr-spotify-meta"><strong>contigo</strong><span>pablopablo · banda sonora de nuestro 2026</span></div>
         <input type="range" min="0" :max="audioDuration||0" step="0.1" :value="audioTime" @input="seek" aria-label="Progreso de la canción">
         <div class="yr-spotify-times"><span>{{clockText(audioTime)}}</span><span>{{clockText(audioDuration)}}</span></div>
         <button type="button" class="yr-spotify-play" @click="sound" :aria-label="playing?'Pausar música':'Reproducir música'">{{playing?'❚❚':'▶'}}</button>
