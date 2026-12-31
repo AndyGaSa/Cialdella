@@ -50,6 +50,17 @@ export default {
       posts: [],
       likes: [],
       restaurants: [],
+      restaurantCount: null,
+      restaurantCountRequest: 0,
+      restaurantTab: "visited",
+      wishToVisit: null,
+      wishlist: [],
+      wishlistRequest: 0,
+      wishlistLoading: false,
+      wishlistAvailable: null,
+      wishlistError: "",
+      wishlistSaving: false,
+      wishlistForm: { name: "", place: "", note: "" },
       currentLike: null,
       currentRestaurant: null,
       likesOwner: "fiona",
@@ -246,6 +257,15 @@ export default {
         this.isLoading = false;
         this.likes = [];
         this.restaurants = [];
+        this.restaurantCount = null;
+        this.restaurantCountRequest++;
+        this.restaurantsRequest++;
+        this.wishlistRequest++;
+        this.wishlist = [];
+        this.wishlistAvailable = null;
+        this.wishlistForm = { name: "", place: "", note: "" };
+        this.restaurantTab = "visited";
+        this.wishToVisit = null;
         this.currentPost = null;
         this.currentLike = null;
         this.currentRestaurant = null;
@@ -298,6 +318,7 @@ export default {
       const pending = this.initialPosts;
       this.initialPosts = null;
       this.loadPosts(pending);
+      this.loadRestaurantCount();
     },
     storageAvailable() {
       try {
@@ -383,9 +404,12 @@ export default {
         }
       }
       const cachedRestaurants = this.readCache(this.cacheKey("restaurants"));
-      if (cachedRestaurants?.length) {
+      if (Array.isArray(cachedRestaurants)) {
         this.restaurants = cachedRestaurants;
+        this.restaurantCount = cachedRestaurants.length;
       }
+      const cachedCount = this.readCache(this.cacheKey("restaurant-count"));
+      if (Number.isInteger(cachedCount)) this.restaurantCount = cachedCount;
     },
     hasHtml(value = "") {
       return /<\/?[a-z][\s\S]*>/i.test(value);
@@ -758,6 +782,86 @@ export default {
         if (request === this.likesRequest) this.isLikesLoading = false;
       }
     },
+    async loadRestaurantCount() {
+      const userId = this.currentUserId;
+      const request = ++this.restaurantCountRequest;
+      try {
+        const count = await backend.countRestaurants();
+        if (
+          !this.gateUnlocked ||
+          this.currentUserId !== userId ||
+          request !== this.restaurantCountRequest ||
+          !Number.isInteger(count)
+        )
+          return;
+        this.restaurantCount = count;
+        this.writeCache(this.cacheKey("restaurant-count"), count);
+      } catch {
+        // Count is unknown, not zero; full collection fetch remains independent.
+      }
+    },
+    async loadWishlist() {
+      const userId = this.currentUserId;
+      const request = ++this.wishlistRequest;
+      this.wishlistLoading = true;
+      this.wishlistError = "";
+      try {
+        const wishes = await backend.listRestaurantWishlist();
+        if (!this.gateUnlocked || this.currentUserId !== userId || request !== this.wishlistRequest) return;
+        this.wishlist = wishes;
+        this.wishlistAvailable = true;
+      } catch (error) {
+        if (request !== this.wishlistRequest || this.currentUserId !== userId) return;
+        if (error.status === 404) {
+          this.wishlistAvailable = false;
+          this.wishlist = [];
+        } else {
+          this.wishlistError = "No pude cargar la wishlist. Inténtalo otra vez.";
+        }
+      } finally {
+        if (request === this.wishlistRequest) this.wishlistLoading = false;
+      }
+    },
+    async setRestaurantTab(tab) {
+      this.restaurantTab = tab;
+      if (tab === "wishlist") await this.loadWishlist();
+      else await this.loadRestaurants();
+    },
+    async addWish() {
+      if (!this.wishlistAvailable || this.wishlistSaving || !this.wishlistForm.name.trim()) return;
+      this.wishlistSaving = true;
+      this.wishlistError = "";
+      const userId = this.currentUserId;
+      try {
+        await backend.addRestaurantWish(this.wishlistForm);
+        if (!this.gateUnlocked || this.currentUserId !== userId) return;
+        this.wishlistForm = { name: "", place: "", note: "" };
+        await this.loadWishlist();
+      } catch (error) {
+        if (this.currentUserId === userId) this.wishlistError = "No pude guardar el sitio. " + error.message;
+      } finally {
+        this.wishlistSaving = false;
+      }
+    },
+    async removeWish(item) {
+      if (
+        item.owner !== this.currentUserId ||
+        this.wishlistSaving ||
+        !confirm("¿Quitar este sitio de la wishlist?")
+      )
+        return;
+      const userId = this.currentUserId;
+      this.wishlistSaving = true;
+      this.wishlistError = "";
+      try {
+        await backend.removeRestaurantWish(item.id);
+        if (this.gateUnlocked && this.currentUserId === userId) await this.loadWishlist();
+      } catch (error) {
+        if (this.currentUserId === userId) this.wishlistError = "No pude quitar el sitio. " + error.message;
+      } finally {
+        this.wishlistSaving = false;
+      }
+    },
     async loadRestaurants() {
       this.currentRestaurant = null;
       this.isRestaurantsLoading = true;
@@ -769,6 +873,9 @@ export default {
         if (!this.gateUnlocked || this.currentUserId !== userId || request !== this.restaurantsRequest)
           return;
         this.restaurants = items;
+        this.restaurantCountRequest++;
+        this.restaurantCount = items.length;
+        this.writeCache(this.cacheKey("restaurant-count"), items.length);
         this.writeCache(this.cacheKey("restaurants"), items);
       } catch (error) {
         if (request === this.restaurantsRequest)
@@ -808,6 +915,7 @@ export default {
     },
     async goRestaurantsList() {
       this.view = "restaurants";
+      this.restaurantTab = "visited";
       await this.loadRestaurants();
     },
     async setLikesOwner(owner) {
@@ -838,7 +946,15 @@ export default {
       this.view = "editor";
       this.$nextTick(() => this.setEditorContent("post", this.editor.body));
     },
+    markWishVisited(item) {
+      if (item.owner !== this.currentUserId) return;
+      this.goNewRestaurant();
+      this.wishToVisit = item.id;
+      this.restaurantEditor.name = item.name;
+      this.restaurantEditor.place = item.place;
+    },
     goNewRestaurant() {
+      this.wishToVisit = null;
       this.isRestaurantEdit = false;
       this.currentRestaurant = null;
       this.restaurantEditor = {
@@ -866,6 +982,7 @@ export default {
       this.$nextTick(() => this.setEditorContent("post", this.editor.body));
     },
     openRestaurantEdit() {
+      this.wishToVisit = null;
       if (!this.currentRestaurant) return;
       this.isRestaurantEdit = true;
       this.restaurantEditor = {
@@ -1086,6 +1203,15 @@ export default {
           pendingPhotos: this.pendingRestaurantPhotos,
         });
 
+        if (this.wishToVisit) {
+          const wishId = this.wishToVisit;
+          this.wishToVisit = null;
+          try {
+            await backend.removeRestaurantWish(wishId);
+          } catch {
+            alert("La visita se ha guardado, pero no se pudo quitar el sitio de la wishlist.");
+          }
+        }
         this.restaurantEditor = {
           id: "",
           name: "",

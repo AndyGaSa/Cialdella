@@ -404,6 +404,58 @@ export function createBackend(pb) {
       }
     },
 
+    async countRestaurants() {
+      try {
+        const result = await pb.collection("restaurants").getList(1, 1, { fields: "id" });
+        return Number.isInteger(result.totalItems) ? result.totalItems : null;
+      } catch (error) {
+        throw asError(error);
+      }
+    },
+
+    async listRestaurantWishlist() {
+      try {
+        const items = await pb.collection("restaurant_wishlist").getFullList({
+          sort: "-created",
+          expand: "owner",
+          fields: "id,name,place,note,owner,created,expand.owner.person_key",
+        });
+        return items.map((item) => ({
+          id: item.id,
+          name: item.name,
+          place: item.place || "",
+          note: item.note || "",
+          owner: item.owner,
+          person: item.expand?.owner?.person_key || "",
+        }));
+      } catch (error) {
+        throw asError(error);
+      }
+    },
+
+    async addRestaurantWish({ name, place, note }) {
+      try {
+        const owner = pb.authStore.record?.id;
+        if (!owner) throw new Error("Inicia sesión.");
+        return await pb.collection("restaurant_wishlist").create({
+          name: name.trim(),
+          place: place.trim(),
+          note: note.trim(),
+          owner,
+        });
+      } catch (error) {
+        throw asError(error);
+      }
+    },
+
+    async removeRestaurantWish(id) {
+      try {
+        await pb.collection("restaurant_wishlist").delete(id);
+      } catch (error) {
+        throw asError(error);
+      }
+    },
+
     async listRestaurants() {
       try {
         const [records, token] = await Promise.all([

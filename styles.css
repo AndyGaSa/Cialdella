@@ -1890,3 +1890,71 @@ button:hover {
 .likes-header h2 {
   font-size: 1.1rem;
 }
+
+.restaurant-tabs,
+.wishlist-form {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.restaurant-tabs button[aria-pressed="true"] {
+  background: #e8dbc9;
+  font-weight: 700;
+}
+.wishlist-form {
+  align-items: end;
+  padding: 18px;
+  border: 1px solid #e8dbc9;
+  border-radius: 18px;
+  background: #fffaf6;
+}
+.wishlist-form label {
+  flex: 1 1 140px;
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+.wishlist-form input {
+  width: 100%;
+  min-width: 0;
+}
+.wishlist-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 16px;
+}
+.wishlist-card {
+  border: 1px solid #e8dbc9;
+  border-radius: 16px;
+  padding: 20px;
+  background: #fffaf6;
+  overflow-wrap: anywhere;
+}
+.wishlist-owner {
+  display: inline-block;
+  font-size: 0.85rem;
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: #e6dfd6;
+  color: #41352d;
+}
+.wishlist-owner--fiona {
+  background: #f9d5e0;
+  color: #68414d;
+}
+.wishlist-owner--andy {
+  background: #cfebe5;
+  color: #294d48;
+}
+.wishlist-card h3 {
+  margin: 10px 0;
+}
+@media (max-width: 960px) {
+  .wishlist-form {
+    display: grid;
+  }
+  .wishlist-form .primary {
+    width: 100%;
+  }
+}

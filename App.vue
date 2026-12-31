@@ -178,7 +178,7 @@ export default { ...app, components: { PasswordField } };
             <h2><span>restaurantes</span><span>juntitos</span></h2>
             <p>letterboxd pero con comida y recuerdos</p>
           </div>
-          <div class="restaurants-card-badge">📍 {{ restaurants.length }}</div>
+          <div class="restaurants-card-badge">📍 {{ restaurantCount ?? "…" }}</div>
         </div>
       </aside>
 
@@ -257,7 +257,7 @@ export default { ...app, components: { PasswordField } };
           <div class="likes-mobile-card restaurants-mobile-card" @click="goRestaurantsList">
             <div class="likes-mobile-header restaurants-mobile-header">
               <h3><span>restaurantes</span><span>juntitos</span></h3>
-              <div class="restaurants-card-badge">📍 {{ restaurants.length }}</div>
+              <div class="restaurants-card-badge">📍 {{ restaurantCount ?? "…" }}</div>
             </div>
           </div>
         </section>
@@ -272,11 +272,39 @@ export default { ...app, components: { PasswordField } };
               <button class="ghost back-btn" @click="goList">
                 <span class="arrow">←</span><span class="back-text"> volver</span>
               </button>
-              <button class="primary" type="button" @click="goNewRestaurant">añadir</button>
+              <button v-if="restaurantTab === 'visited'" class="primary" type="button" @click="goNewRestaurant">añadir</button>
             </div>
           </header>
-          <div class="restaurants-grid">
-            <template v-if="isRestaurantsLoading">
+          <nav class="restaurant-tabs" aria-label="Restaurantes">
+            <button type="button" class="ghost" :aria-pressed="restaurantTab === 'visited'" @click="setRestaurantTab('visited')">Visitados</button>
+            <button type="button" class="ghost" :aria-pressed="restaurantTab === 'wishlist'" @click="setRestaurantTab('wishlist')">Wishlist ♡</button>
+          </nav>
+          <div v-if="restaurantTab === 'wishlist'" class="wishlist-panel">
+            <p v-if="wishlistLoading && !wishlist.length" class="muted" role="status">Cargando wishlist…</p>
+            <p v-else-if="wishlistAvailable === false" class="muted">La wishlist estará disponible cuando se active su almacenamiento.</p>
+            <form v-if="wishlistAvailable" class="wishlist-form" @submit.prevent="addWish">
+              <label>Restaurante <input v-model="wishlistForm.name" maxlength="160" required placeholder="¿Dónde vamos?" /></label>
+              <label>Lugar <input v-model="wishlistForm.place" maxlength="240" placeholder="Ciudad o dirección" /></label>
+              <label>Nota <input v-model="wishlistForm.note" maxlength="500" placeholder="Algo que queramos probar" /></label>
+              <button class="primary" type="submit" :disabled="wishlistSaving || !wishlistForm.name.trim()">Añadir a wishlist</button>
+            </form>
+            <div class="wishlist-grid">
+              <article v-for="item in wishlist" :key="item.id" class="wishlist-card">
+                <span class="wishlist-owner" :class="'wishlist-owner--' + item.person">{{ item.person === 'fiona' ? '🌸 Fiona' : item.person === 'andy' ? '🤘 Andy' : 'Perfil' }}</span>
+                <h3>{{ item.name }}</h3>
+                <p v-if="item.place" class="muted">📍 {{ item.place }}</p>
+                <p v-if="item.note">{{ item.note }}</p>
+                <div v-if="item.owner === currentUserId" class="wishlist-actions">
+                  <button class="ghost mini" type="button" :disabled="wishlistSaving" @click="markWishVisited(item)">Ya hemos ido</button>
+                  <button class="ghost mini" type="button" :disabled="wishlistSaving" @click="removeWish(item)">Quitar</button>
+                </div>
+              </article>
+            </div>
+            <p v-if="wishlistAvailable && !wishlist.length && !wishlistLoading" class="muted">Aún no hay sitios pendientes. ¡Añadid el primero!</p>
+            <p v-if="wishlistError" class="muted" role="alert">{{ wishlistError }} <button class="ghost mini" type="button" @click="loadWishlist">Reintentar</button></p>
+          </div>
+          <div v-else class="restaurants-grid">
+            <template v-if="isRestaurantsLoading && !restaurants.length">
               <article v-for="n in 4" :key="`restaurant-skeleton-${n}`" class="restaurant-card skeleton-card">
                 <div class="skeleton-line short"></div>
                 <div class="skeleton-line title"></div>
