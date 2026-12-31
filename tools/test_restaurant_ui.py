@@ -23,6 +23,8 @@ enc = lambda v: base64.urlsafe_b64encode(json.dumps(v).encode()).decode().rstrip
 def page_for(browser, person, width, unavailable=False):
     context = browser.new_context(viewport={'width':width,'height':768})
     page = context.new_page()
+    # This suite tests restaurants independently of the New Year's greeting.
+    page.clock.set_fixed_time(1798628400000)
     user = users[person]
     token = enc({'alg':'HS256'})+'.'+enc({'exp':2000000000,'id':user['id']})+'.fake'
     def mock(route):

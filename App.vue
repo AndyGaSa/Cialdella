@@ -1,8 +1,9 @@
 <script>
+import Yearbook from "./Yearbook.vue";
 import app from "./app.js";
 import PasswordField from "./PasswordField.vue";
 
-export default { ...app, components: { PasswordField } };
+export default { ...app, components: { PasswordField, Yearbook } };
 </script>
 <template>
 <div class="gate" v-if="!gateUnlocked">
@@ -200,6 +201,8 @@ export default { ...app, components: { PasswordField } };
             <button class="ghost" @click="goList">refrescar</button>
           </div>
         </header>
+
+        <Yearbook v-if="view === 'list'" :key="currentUserId" :user="currentUserId" />
 
         <section v-if="view === 'list'" class="post-grid">
           <article v-if="isLoading && !posts.length" v-for="n in postsPerPage" :key="`skeleton-${n}`" class="post-card skeleton-card">

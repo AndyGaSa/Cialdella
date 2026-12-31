@@ -1,0 +1,421 @@
+.yr-link,
+.yr {
+  --fig: #321238;
+  --rose: #ffadcd;
+  --lemon: #edf974;
+  --berry: #c92250;
+  font-family: "Space Grotesk", system-ui, sans-serif;
+}
+.yr-link {
+  background: var(--fig);
+  color: var(--rose);
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 10px;
+  padding: 10px 16px;
+  font-size: clamp(13px, 3.5vw, 17px);
+  text-align: left;
+  line-height: 1.1;
+}
+.yr-link span:first-child {
+  font-size: 30px;
+  color: var(--lemon);
+}
+.yr-link span:last-child {
+  margin-left: auto;
+  color: var(--lemon);
+  white-space: nowrap;
+}
+body:has(.yr[open]) {
+  overflow: hidden;
+}
+.yr {
+  --bg: var(--rose);
+  --ink: var(--fig);
+  --pop: var(--berry);
+  width: min(100vw, 490px);
+  height: min(100dvh, 900px);
+  max-width: 100vw;
+  max-height: 100dvh;
+  padding: 0;
+  border: 0;
+  isolation: isolate;
+  color: var(--ink);
+  background: var(--bg);
+  border-radius: 32px;
+  overscroll-behavior: contain;
+  font-size: clamp(16px, 2.25dvh, 20px);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.yr::backdrop {
+  background: #230d28dc;
+  backdrop-filter: blur(10px);
+}
+.yr[data-kind="diary"],
+.yr[data-kind="video"],
+.yr[data-kind="food"] {
+  --bg: var(--lemon);
+  --pop: #8032ec;
+}
+.yr[data-kind="chart"],
+.yr[data-kind="photo"] {
+  --bg: var(--fig);
+  --ink: var(--rose);
+  --pop: var(--lemon);
+}
+.yr[data-kind="words"],
+.yr[data-kind="likes"] {
+  --bg: #6226b0;
+  --ink: #fff0ef;
+  --pop: var(--lemon);
+}
+.yr[data-kind="song"],
+.yr[data-kind="end"] {
+  --bg: #af1948;
+  --ink: #ffe4ee;
+  --pop: var(--lemon);
+}
+.yr-shell {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+  padding: max(16px, env(safe-area-inset-top)) clamp(16px, 5vw, 26px) max(20px, env(safe-area-inset-bottom));
+  gap: 12px;
+}
+.yr header,
+.yr footer,
+.yr-reel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  z-index: 2;
+}
+.yr header {
+  flex-wrap: wrap;
+  font-size: 0.85em;
+  letter-spacing: 0.05em;
+}
+.yr header strong {
+  margin-right: auto;
+  font-weight: 900;
+}
+.yr header em {
+  font-family: Georgia, serif;
+  font-size: 1.35em;
+  letter-spacing: -0.06em;
+}
+.yr footer {
+  justify-content: space-between;
+}
+.yr button {
+  background: transparent;
+  color: inherit;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid currentColor;
+  padding: 0 11px;
+  font-size: 18px;
+  font-weight: bold;
+}
+.yr button:disabled {
+  opacity: 0.45;
+}
+.yr .yr-primary {
+  background: var(--ink);
+  color: var(--bg);
+  border: none;
+  padding: 0 22px;
+  min-height: 52px;
+  font-size: 1em;
+}
+.yr .yr-primary:only-child {
+  width: 100%;
+  min-height: 58px;
+}
+.yr-steps {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  margin-bottom: 4px;
+}
+.yr-steps i {
+  flex: 1;
+  background: currentColor;
+  opacity: 0.25;
+  height: 4px;
+  border-radius: 3px;
+}
+.yr-steps .seen {
+  opacity: 1;
+}
+.yr section {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: clamp(8px, 1.7dvh, 18px);
+  position: relative;
+  animation: yr-rise 0.45s ease-out;
+}
+.yr h2,
+.yr h3,
+.yr p,
+.yr figure {
+  margin: 0;
+}
+.yr h2 {
+  font:
+    900 clamp(40px, min(16vw, 9dvh), 80px)/0.94 "Space Grotesk",
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.085em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.yr h3 {
+  font:
+    italic 600 clamp(26px, 5dvh, 46px)/1 Georgia,
+    serif;
+  letter-spacing: -0.045em;
+}
+.yr .yr-tag {
+  font-size: 0.71em;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.yr .yr-copy {
+  font-size: 0.98em;
+  line-height: 1.38;
+  margin-top: 1vh;
+  max-width: 35ch;
+  overflow-wrap: anywhere;
+}
+.yr-cover {
+  margin-top: auto;
+  --disc: min(89vw, 42dvh, 380px);
+  padding-top: clamp(130px, 30dvh, 290px);
+  margin-bottom: 3vh;
+}
+.yr-cover h2 {
+  font-size: clamp(58px, min(22vw, 11.3dvh), 106px);
+  z-index: 1;
+  line-height: 0.9;
+}
+.yr-cover h2 em {
+  font-family: Georgia, serif;
+  font-size: 1.37em;
+  font-weight: normal;
+  color: var(--pop);
+  position: relative;
+  left: -0.04em;
+}
+.yr-disc {
+  width: var(--disc);
+  aspect-ratio: 1;
+  position: absolute;
+  right: -10%;
+  top: calc(clamp(130px, 30dvh, 290px) - var(--disc) - 28px);
+  transform: rotate(-14deg);
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, var(--fig) 0px 6px, #602e59 7px 8px);
+  display: grid;
+  place-items: center;
+  box-shadow: -10px 10px var(--berry);
+  z-index: -1;
+}
+.yr-disc span {
+  width: 44%;
+  height: 44%;
+  font-size: min(22vw, 12dvh, 106px);
+  display: grid;
+  place-content: center;
+  color: var(--berry);
+  background: var(--lemon);
+  border-radius: 50%;
+  animation: yr-turn 12s linear infinite;
+}
+.yr-stamp {
+  position: absolute;
+  right: 0;
+  top: calc(clamp(130px, 30dvh, 290px) - 100px);
+  transform: rotate(12deg);
+  background: var(--lemon);
+  border: 2px solid var(--fig);
+  border-radius: 50%;
+  padding: 10px 14px;
+  font-weight: bold;
+  font-size: 0.9em;
+  box-shadow: 3px 3px var(--fig);
+}
+.yr[data-kind="diary"] h2 {
+  font-size: clamp(106px, min(44vw, 24dvh), 200px);
+  color: var(--pop);
+}
+.yr[data-kind="words"] h2 {
+  font-size: clamp(55px, 21vw, 104px);
+  color: var(--pop);
+}
+.yr:is([data-kind="diary"], [data-kind="words"], [data-kind="end"]) .yr-shell:before {
+  content: "✳";
+  position: absolute;
+  top: 0.04em;
+  right: -0.21em;
+  line-height: 1;
+  font-size: min(68vw, 36dvh);
+  color: var(--pop);
+  transform: rotate(10deg);
+  opacity: 0.26;
+  animation: yr-turn 22s linear infinite;
+}
+.yr[data-kind="end"] .yr-shell:before {
+  content: "♥";
+  animation: none;
+  transform: rotate(-20deg);
+  right: -0.08em;
+}
+.yr-bars {
+  display: flex;
+  width: 100%;
+  height: clamp(120px, 28dvh, 250px);
+  align-items: end;
+  gap: 1%;
+}
+.yr-bars div {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+  height: 100%;
+  flex-direction: column;
+  justify-content: end;
+  align-items: center;
+  font-weight: bold;
+  font-size: 0.7em;
+}
+.yr-bars b {
+  width: 100%;
+  background: var(--pop);
+  border-radius: 30px;
+  transform-origin: bottom;
+  animation: yr-bar 0.75s ease-out;
+}
+.yr-rows {
+  width: 100%;
+  display: grid;
+  gap: 6px;
+  margin: 1dvh 0;
+}
+.yr-rows div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid currentColor;
+  padding: 11px 0;
+  overflow-wrap: anywhere;
+}
+.yr-rows small {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.7em;
+}
+.yr-rows strong {
+  margin-left: auto;
+  font-size: 1.15em;
+  white-space: nowrap;
+}
+.yr figure {
+  width: 100%;
+  background: #fff9e8;
+  padding: 9px 9px 12px;
+  color: var(--fig);
+  transform: rotate(-1.5deg);
+  box-shadow: 4px 5px var(--pop);
+  text-align: center;
+}
+.yr figure img,
+.yr figure video {
+  display: block;
+  width: 100%;
+  height: min(39dvh, 390px);
+  object-fit: contain;
+  background: #25122a;
+}
+.yr figcaption {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 9px 4px 0;
+  font-size: 0.8em;
+  font-weight: bold;
+}
+.yr-reel {
+  align-self: center;
+  gap: 14px;
+  font-size: 0.82em;
+  margin-top: 5px;
+}
+.yr section:has(figure) h2 {
+  font-size: clamp(36px, 6dvh, 54px);
+}
+.yr section:has(figure) .yr-copy {
+  font-size: 0.8em;
+  margin: 0;
+}
+@keyframes yr-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes yr-bar {
+  from {
+    transform: scaleY(0.03);
+  }
+}
+@keyframes yr-rise {
+  from {
+    opacity: 0.1;
+    transform: translateY(20px);
+  }
+}
+@media (max-width: 520px) {
+  .yr {
+    border-radius: 0;
+    height: 100dvh;
+  }
+}
+@media (max-height: 680px) {
+  .yr-shell {
+    gap: 7px;
+    padding: 10px 16px 12px;
+  }
+  .yr section {
+    gap: 7px;
+  }
+  .yr figure img,
+  .yr figure video {
+    height: 32dvh;
+  }
+  .yr-cover {
+    margin-bottom: 1dvh;
+  }
+  .yr-disc {
+    right: -15%;
+    width: min(72vw, 37dvh);
+    top: calc(30dvh - min(72vw, 37dvh) - 23px);
+  }
+  .yr-stamp {
+    top: calc(30dvh - 76px);
+    font-size: 0.76em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yr *,
+  .yr *:before {
+    animation: none !important;
+  }
+}

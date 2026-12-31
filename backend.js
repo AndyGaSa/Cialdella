@@ -321,6 +321,40 @@ export function createBackend(pb) {
 
     listPosts,
 
+    async yearbook() {
+      const userId = pb.authStore.record?.id;
+      if (!userId || !pb.authStore.isValid) throw new Error("Sesión caducada");
+      const [posts, token, visits, likes] = await Promise.all([
+        pb.collection("posts").getFullList({
+          filter:
+            'status = "published" && created >= "2025-12-31 23:00:00.000Z" && created < "2026-12-31 23:00:00.000Z"',
+          fields: "collectionId,collectionName,id,title,body,status,created,media,media_files",
+          sort: "created,id",
+        }),
+        fileToken(),
+        pb
+          .collection("restaurants")
+          .getFullList({ fields: "id,name,visit_date,created,score", sort: "-score,-visit_date" })
+          .catch(() => []),
+        pb
+          .collection("likes")
+          .getFullList({ fields: "id,title,created", sort: "created" })
+          .catch(() => []),
+      ]);
+      if (!pb.authStore.isValid || pb.authStore.record?.id !== userId) throw new Error("Sesión caducada");
+      return {
+        posts: posts
+          .filter((p) => p.status === "published")
+          .map((p) => {
+            const post = mapPost(pb, p, token);
+            post.media = post.media.filter((m) => m.path && m.url && m.url !== m.external_url);
+            return post;
+          }),
+        visits,
+        likes,
+      };
+    },
+
     async getPost(id) {
       try {
         const [record, token] = await Promise.all([pb.collection("posts").getOne(id), fileToken()]);

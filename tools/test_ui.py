@@ -67,6 +67,7 @@ def exercise(browser, width, height, reduced='no-preference'):
         expect(page.locator('.year-intro')).to_have_count(0)
         expect(page.locator('.year-sparks')).to_have_count(0)
         assert not page.locator('html').get_attribute('data-newyear-revealed')
+        expect(page.locator('.yr-link')).to_have_count(0)
         assert 'Feliz Año Nuevo' not in page.locator('body').inner_text()
         assert 'Feliz Año Nuevo' not in page.locator('.brand-text').evaluate('(e)=>getComputedStyle(e,"::after").content')
         assert 'Sorpresa a medianoche' in page.locator('.brand-text').evaluate('(e)=>getComputedStyle(e,"::after").content')
@@ -80,6 +81,9 @@ def exercise(browser, width, height, reduced='no-preference'):
     assert first!=snapshot('.winter-flurries'), 'Snow animation did not move'
     assert fire!=snapshot('.year-sparks'), 'Confetti animation did not move'
     expect(page.locator('.year-intro')).to_have_count(0,timeout=6500)
+    expect(page.locator('dialog.yr')).to_be_visible()
+    page.get_by_role('button', name='Cerrar resumen').click()
+    expect(page.locator('.yr-link')).to_be_visible()
     cards=page.locator('.post-grid article:not(.skeleton-card)')
     expect(cards).to_have_count(size)
     expect(page.locator('.post-pagination span')).to_have_text(f'1 de {total}')
@@ -172,6 +176,18 @@ def exercise(browser, width, height, reduced='no-preference'):
         page.reload(); page.wait_for_selector('.year-sparks',state='attached')
         expect(page.locator('.festive-motion-toggle')).to_have_count(0)
         first=snapshot('.winter-flurries'); page.wait_for_timeout(350); assert first!=snapshot('.winter-flurries')
+    if width==390:
+        page.locator('.yr-link').click()
+        page.locator('.yr-primary').click()
+        expect(page.locator('.yr-page h2')).to_have_text(str(len(posts)))
+        page.get_by_role('button',name='Pausar historias').click()
+        page.locator('.yr-primary').click()
+        expect(page.locator('.yr-bars div')).to_have_count(12)
+        page.clock.set_fixed_time(datetime(2027,1,2,22,59,59,tzinfo=timezone.utc))
+        expect(page.locator('.yr')).to_be_visible()
+        page.clock.set_fixed_time(datetime(2027,1,2,23,0,0,tzinfo=timezone.utc))
+        expect(page.locator('.yr')).to_have_count(0)
+        expect(page.locator('.yr-link')).to_have_count(0)
     assert not errors, errors
     print(f'{width}x{height} {reduced}: paging, geometry, animation, footer passed',flush=True)
     context.close()
