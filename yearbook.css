@@ -1115,3 +1115,27 @@ body:has(.yr-link) .page--journal .content {
   margin: 6px 0 0;
   opacity: 0.85;
 }
+
+/* Last slide: long letter, must fit without vertical scroll. */
+.yr {
+  overflow-y: auto;
+}
+.yr[data-kind="end"] .yr-page {
+  gap: clamp(6px, 1.2dvh, 12px);
+}
+.yr[data-kind="end"] h2 {
+  font-size: clamp(32px, min(9vw, 5.2dvh), 52px);
+  line-height: 1.02;
+}
+.yr[data-kind="end"] h3 {
+  font-size: clamp(20px, 3.4dvh, 30px);
+}
+.yr[data-kind="end"] .yr-copy {
+  font-size: 0.92em;
+  line-height: 1.42;
+  max-width: 40ch;
+  margin-top: 0.5dvh;
+}
+.yr[data-kind="end"] .yr-shell:before {
+  font-size: min(46vw, 24dvh);
+}
