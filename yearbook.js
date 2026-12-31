@@ -4,6 +4,10 @@ const end = Date.parse("2027-01-02T23:00:00Z");
 export function available(now) {
   return now >= start && now < end;
 }
+// Fiona sees it in the New Year window; Andy can preview anytime via #wrapped-test.
+export function canView(personKey, now, hash = "") {
+  return (personKey === "fiona" && available(now)) || (personKey === "andy" && hash === "#wrapped-test");
+}
 
 const date = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" });
 const months =

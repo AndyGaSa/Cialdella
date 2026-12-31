@@ -1,7 +1,7 @@
 <script setup>
 import {computed, onMounted, onBeforeUnmount, ref, nextTick, watch} from "vue";
 import {backend} from "./backend.js";
-import {available, buildStories, readerText} from "./yearbook.js";
+import {buildStories, canView, readerText} from "./yearbook.js";
 
 const props=defineProps({user:String,canOffer:Boolean});
 const active=ref(false), modal=ref(null), audio=ref(null), slides=ref([]), slide=ref(-1), frame=ref(0);
@@ -12,9 +12,10 @@ const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 const posts=new Map();
 const reading=ref(null),reader=ref(null),shown=ref(false),replay=ref(false);
 let resumeVideo=false;
+const testMode=()=>location.hash==="#wrapped-test";
 function eligible(){
   const record=backend.currentUser();
-  return record?.id===props.user && record?.person_key==="fiona" && available(Date.now());
+  return record?.id===props.user && canView(record?.person_key,Date.now(),location.hash);
 }
 const introKey="cialdella:2026:intro:"+props.user;
 let clock, timer, attempt=0, offered=false, down, resume=false;
@@ -22,9 +23,9 @@ function tick(){
   active.value=eligible();
   if(!active.value){if(modal.value?.open)close();if(Date.now()>=Date.parse("2027-01-02T23:00:00Z"))clearInterval(clock);return;}
   if(offered || !props.canOffer || document.hidden || document.querySelector(".year-intro"))return;
-  if(!document.documentElement.hasAttribute("data-newyear-revealed") && new Date().getUTCFullYear()===2026)return;
+  if(!testMode() && !document.documentElement.hasAttribute("data-newyear-revealed") && new Date().getUTCFullYear()===2026)return;
   offered=true;
-  try {if(localStorage.getItem(introKey)){replay.value=true;return;}} catch {}
+  if(!testMode())try {if(localStorage.getItem(introKey)){replay.value=true;return;}} catch {}
   nextTick(open);
 }
 function open(){
@@ -125,15 +126,20 @@ function swipe(e){
   if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.4)go(slide.value+Math.sign(-dx));
 }
 watch([slide,frame],()=>{if(modal.value)modal.value.scrollTop=0;});
+function hashChange(){offered=false;tick();}
 onMounted(()=>{
   // Keep a tab open across midnight, including a return from the background.
-  if(backend.currentUser()?.person_key!=="fiona")return;
+  const key=backend.currentUser()?.person_key;
+  if(key!=="fiona" && key!=="andy")return;
   try{replay.value=Boolean(localStorage.getItem(introKey));}catch{}
-  if(Date.now()<Date.parse("2027-01-02T23:00:00Z"))clock=setInterval(tick,500);
+  clock=setInterval(tick,500);
   document.addEventListener("visibilitychange",visibility);
+  addEventListener("hashchange",hashChange);
+  tick();
 });
 onBeforeUnmount(()=>{
-  clearInterval(clock);document.removeEventListener("visibilitychange",visibility);close();
+  clearInterval(clock);document.removeEventListener("visibilitychange",visibility);
+  removeEventListener("hashchange",hashChange);close();
 });
 </script>
 <template>

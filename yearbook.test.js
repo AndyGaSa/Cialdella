@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { available, buildStories } from "./yearbook.js";
+import { available, buildStories, canView } from "./yearbook.js";
 
 test("Madrid midnight, including both days only", () => {
   for (const [date, expected] of [
@@ -9,6 +9,14 @@ test("Madrid midnight, including both days only", () => {
     ["2027-01-02T23:00:00Z", false],
   ])
     expect(available(Date.parse(date))).toBe(expected);
+});
+test("#wrapped-test previews for Andy only, never spoils Fiona early", () => {
+  const before = Date.parse("2026-12-31T16:15:00Z");
+  expect(canView("andy", before, "#wrapped-test")).toBe(true);
+  expect(canView("andy", before, "")).toBe(false);
+  expect(canView("fiona", before, "#wrapped-test")).toBe(false);
+  expect(canView("fiona", Date.parse("2027-01-01T10:00:00Z"), "")).toBe(true);
+  expect(canView("archive", before, "#wrapped-test")).toBe(false);
 });
 test("Shared journal, calendar boundaries and mixed media", () => {
   const post = {
