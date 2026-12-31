@@ -1308,3 +1308,7 @@ body:has(.yr-link) .page--journal .content {
     animation: none;
   }
 }
+
+.yr[data-kind="end"] .yr-copy {
+  white-space: pre-line;
+}
