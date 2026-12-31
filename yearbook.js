@@ -37,7 +37,6 @@ export function buildStories({ posts, visits, likes }, strip = plain) {
     fiona: { name: "Fio", posts: 0, words: 0 },
     andy: { name: "Andy", posts: 0, words: 0 },
   };
-  let unknown = 0;
   const series = months.map(() => 0);
   const days = new Set();
   const photos = [],
@@ -61,10 +60,12 @@ export function buildStories({ posts, visits, likes }, strip = plain) {
     series[Number(d.slice(5, 7)) - 1]++;
     const body = strip(post.body || "");
     const total = (body.match(/[\p{L}\p{N}]+/gu) || []).length;
-    if (post.author === "andy" || post.author === "fiona") {
-      authors[post.author].posts++;
-      authors[post.author].words += total;
-    } else unknown++;
+    // Their convention: Andy signs with a final standalone "A" (title or body); no A means Fiona.
+    const signedA =
+      /(?:^|\s)A[.!?…]*$/.test((post.title || "").trim()) || /(?:^|\s)A[.!?…]*$/.test(body.trim());
+    const author = signedA ? "andy" : "fiona";
+    authors[author].posts++;
+    authors[author].words += total;
     words += total;
     if (total > longest) {
       longest = total;
@@ -147,7 +148,7 @@ export function buildStories({ posts, visits, likes }, strip = plain) {
       line: max + (max === 1 ? " post" : " posts"),
       series,
     },
-    unknown < journal.length && {
+    {
       k: "authors",
       tag: "quién ha escrito más??",
       title:
@@ -157,7 +158,7 @@ export function buildStories({ posts, visits, likes }, strip = plain) {
             ? "tú, Fio"
             : "yo, Andy",
       byline: Object.values(authors),
-      copy: unknown ? (unknown === 1 ? "1 post sin asignar" : unknown + " posts sin asignar") : "",
+      copy: "contado por la A final: con A, Andy; sin A, Fio",
     },
     words && {
       k: "words",

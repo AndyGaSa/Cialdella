@@ -62,19 +62,19 @@ test("Quotes and laughter come verbatim from shared entries, with links back", (
   expect(find("note").title).toBe("“Hoy estoy muy feliz de estar aquí.”");
   expect(find("mood").rows).toEqual([["te quiero", 2]]);
 });
-test("Count known authors separately, excluding drafts and unassigned rows", () => {
-  const posts = ["fiona", "fiona", "andy", "", "andy"].map((author, i) => ({
-    author,
-    status: i === 4 ? "draft" : "published",
-    created_at: "2026-11-04",
-    body: i === 2 ? "uno dos tres" : "hola",
-    media: [],
-  }));
+test("Count authors by final A: with A Andy, without A Fiona", () => {
+  const posts = [
+    { title: "sin firma", body: "hola", status: "published", created_at: "2026-11-04", media: [] },
+    { title: "otra", body: "hola buenas", status: "published", created_at: "2026-11-04", media: [] },
+    { title: "mía A", body: "uno dos tres", status: "published", created_at: "2026-11-04", media: [] },
+    { title: "firmada", body: "te quiero A", status: "published", created_at: "2026-11-04", media: [] },
+    { title: "borrador A", body: "no cuenta", status: "draft", created_at: "2026-11-04", media: [] },
+  ];
   const slide = buildStories({ posts, visits: [], likes: [] }, (s) => s).find((s) => s.k === "authors");
   expect(slide.byline).toEqual([
-    { name: "Fio", posts: 2, words: 2 },
-    { name: "Andy", posts: 1, words: 3 },
+    { name: "Fio", posts: 2, words: 3 },
+    { name: "Andy", posts: 2, words: 6 },
   ]);
   expect(slide.title).toBe("yo, Andy");
-  expect(slide.copy).toBe("1 post sin asignar");
+  expect(slide.copy).toBe("contado por la A final: con A, Andy; sin A, Fio");
 });
