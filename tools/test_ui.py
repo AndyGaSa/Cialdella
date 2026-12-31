@@ -81,7 +81,11 @@ def exercise(browser, width, height, reduced='no-preference'):
     page.wait_for_timeout(550)
     assert first!=snapshot('.winter-flurries'), 'Snow animation did not move'
     assert fire!=snapshot('.year-sparks'), 'Confetti animation did not move'
-    expect(page.locator('.year-intro')).to_have_count(0,timeout=6500)
+    expect(page.locator('.year-bloom')).to_be_visible(timeout=6000)
+    expect(page.locator('.year-sparks')).to_have_count(0)
+    expect(page.locator('.year-bloom')).to_contain_text('me quedo contigo.')
+    expect(page.locator('dialog.yr')).not_to_be_visible()
+    expect(page.locator('.year-intro')).to_have_count(0,timeout=9500)
     expect(page.locator('dialog.yr')).to_be_visible()
     page.get_by_role('button', name='Cerrar resumen').click()
     expect(page.locator('.yr-annual')).to_be_visible()
@@ -172,7 +176,7 @@ def exercise(browser, width, height, reduced='no-preference'):
         page.reload(); page.wait_for_selector('.year-sparks',state='attached')
         expect(cards).to_have_count(size)
         first=snapshot('.winter-flurries');page.wait_for_timeout(300);assert first!=snapshot('.winter-flurries')
-        expect(page.locator('.year-intro')).to_have_count(0,timeout=6500)
+        expect(page.locator('.year-intro')).to_have_count(0,timeout=9500)
         # No animation switch, and stale stored pause does not freeze desktop.
         page.evaluate("localStorage.setItem('cialdella:festive-motion','off')")
         page.reload(); page.wait_for_selector('.year-sparks',state='attached')

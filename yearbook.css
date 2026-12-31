@@ -2091,3 +2091,33 @@ html:root .post-grid .post-card.yr-annual .date::before {
 .yr footer span {
   white-space: nowrap;
 }
+.yr.yr-arrive[open]::backdrop {
+  animation: yr-arrival-backdrop 0.9s ease-out both;
+}
+.yr.yr-arrive[open] {
+  animation: yr-arrival 0.8s cubic-bezier(0.22, 0.76, 0.27, 1) both;
+}
+@keyframes yr-arrival-backdrop {
+  from {
+    background: #d6b7ff;
+  }
+  to {
+    background: #230d28dc;
+  }
+}
+@keyframes yr-arrival {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yr.yr-arrive[open],
+  .yr.yr-arrive[open]::backdrop {
+    animation: none;
+  }
+}

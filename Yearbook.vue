@@ -157,15 +157,31 @@ function eligible(){
 }
 const introKey="cialdella:2026:intro:"+props.user;
 let clock, timer, attempt=0, offered=false, down, resume=false, shuffled=false;
+let waiting=false;
+function cancelGreeting(){
+  if(!waiting)return;
+  waiting=false;
+  document.dispatchEvent(new Event("wrapped-cancel"));
+}
+function reveal(){
+  if(!waiting)return;
+  waiting=false;
+  if(!eligible()||document.hidden||!props.canOffer)return;
+  offered=true;
+  modal.value?.classList.add("yr-arrive");
+  open();
+}
 function tick(){
   active.value=eligible();
-  if(!active.value){if(modal.value?.open)close();if(Date.now()>=Date.parse("2027-01-02T23:00:00Z"))clearInterval(clock);return;}
-  if(!testMode() && (backend.currentUser()?.person_key!=="fiona" || !available(Date.now())))return;
-  if(offered || !props.canOffer || document.hidden || document.querySelector(".year-intro"))return;
-  if(!testMode() && !document.documentElement.hasAttribute("data-newyear-revealed") && new Date().getUTCFullYear()===2026)return;
-  offered=true;
-  if(!testMode())try {if(localStorage.getItem(introKey)){replay.value=true;return;}} catch {}
-  nextTick(open);
+  if(!active.value){cancelGreeting();if(modal.value?.open)close();return;}
+  if(document.hidden||!props.canOffer){cancelGreeting();return;}
+  if(offered||waiting||modal.value?.open)return;
+  if(!testMode()){
+    if(backend.currentUser()?.person_key!=="fiona" || !available(Date.now()))return;
+    try{if(localStorage.getItem(introKey)){offered=true;replay.value=true;return;}}catch{}
+  }
+  waiting=true;
+  document.dispatchEvent(new Event("wrapped-greeting"));
 }
 let resumeSong=false;
 function open(){
@@ -178,6 +194,7 @@ function open(){
   try{localStorage.setItem(introKey,"1");}catch {}
 }
 function close(){
+  modal.value?.classList.remove("yr-arrive");
   attempt++;stopTyping();
   clearTimeout(timer);
   audio.value?.pause();
@@ -301,18 +318,20 @@ function swipe(e){
   if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.4)go(slide.value+Math.sign(-dx));
 }
 watch([slide,frame],()=>{if(modal.value)modal.value.scrollTop=0;});
-function hashChange(){offered=false;tick();}
+function hashChange(){cancelGreeting();offered=false;tick();}
 onMounted(()=>{
   // Keep a tab open across midnight, including a return from the background.
   const key=backend.currentUser()?.person_key;
   if(key!=="fiona" && key!=="andy")return;
   try{replay.value=Boolean(localStorage.getItem(introKey));}catch{}
+  document.addEventListener("wrapped-reveal",reveal);
   clock=setInterval(tick,500);
   document.addEventListener("visibilitychange",visibility);
   addEventListener("hashchange",hashChange);
   tick();
 });
 onBeforeUnmount(()=>{
+  cancelGreeting();document.removeEventListener("wrapped-reveal",reveal);
   clearInterval(clock);document.removeEventListener("visibilitychange",visibility);
   removeEventListener("hashchange",hashChange);close();
 });

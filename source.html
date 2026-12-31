@@ -756,6 +756,33 @@
             display:block; color:#ac385a; font-size:1.36em; margin-top:.08em;
           }
           .year-intro span { display:inline-block; font-size:.65em; vertical-align:.1em; animation:year-heart 1.4s .5s infinite }
+          .year-intro.year-to-wrapped { animation:none; pointer-events:auto;overflow:hidden }
+          .year-to-wrapped > div { animation:year-rise .8s ease-out both,year-goodbye .65s 3.75s ease-in both }
+          @keyframes year-goodbye { to { opacity:0; transform:translateY(-8px) } }
+          .year-bloom i {
+            position:absolute;inset:0;background:#d6b7ff;
+            animation:year-circle 1.32s cubic-bezier(.65,0,.22,1) both;
+          }
+          @keyframes year-circle {
+            0% { clip-path:circle(0px at center) }
+            18% { clip-path:circle(13px at center) }
+            30% { clip-path:circle(10px at center) }
+            100% { clip-path:circle(74vmax at center) }
+          }
+          .year-bloom p {
+            position:relative;margin:0; color:#421b59;
+            font:500 clamp(24px,7.4vw,62px)/1.18 Fraunces,Georgia,serif;
+            letter-spacing:-.035em;animation:year-note 2.15s .95s both;
+          }
+          .year-bloom p em {font-size:1.16em;color:#772557}
+          @keyframes year-note {
+            0% {opacity:0;transform:translateY(9px)}
+            22%,80% {opacity:1;transform:none}
+            100% {opacity:0;transform:translateY(-5px)}
+          }
+          @media(prefers-reduced-motion:reduce){
+            .year-bloom i,.year-bloom p,.year-to-wrapped > div {animation:none}
+          }
           @keyframes year-veil { 0%,78% { opacity:1 } 100% { opacity:0 } }
           @keyframes year-rise { from { opacity:0; transform:translateY(14px) } }
           @keyframes year-heart { 15%,36% { transform:scale(1.13) } 26%,50% { transform:scale(1) } }
@@ -913,7 +940,24 @@
         let dispose
         let unlockTimer
         const localNewYearDate = new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid"})
+        // The authenticated Yearbook component requests the same greeting for
+        // the real Madrid midnight and for Andy's private preview.
+        let wrappedPending=false
+        document.addEventListener("wrapped-greeting",()=>{
+          wrappedPending=true
+          if(introVisible){
+            document.querySelector(".year-intro")?.classList.add("year-to-wrapped")
+          }else{
+            entered=true
+            greet(2027)
+          }
+        })
+        document.addEventListener("wrapped-cancel",()=>{
+          if(wrappedPending)dispose?.()
+          wrappedPending=false
+        })
         function refresh() {
+          if (wrappedPending && introVisible && !document.hidden) return
           if (root.dataset.fiesta!=="nuevo" || document.hidden) {
             if (introVisible) entered=false
             dispose?.()
@@ -938,8 +982,13 @@
           root.style.setProperty("--toast",'"✧  '+year+'  ·  Feliz Año Nuevo  ✧"')
           if (entered || dispose || !document.querySelector("#app.vue-ready .page")) return
           entered=true
+          greet(year)
+        }
+        function greet(year){
           const intro=document.createElement("div")
           intro.className="year-intro"
+          if(wrappedPending)intro.classList.add("year-to-wrapped")
+          intro.setAttribute("role","status")
           intro.innerHTML='<div><small>✧  '+year+'  ✧</small><strong>¡Feliz Año Nuevo,<em>mi amor! <span>❤️</span></em></strong></div>'
           introVisible=true
           document.body.append(intro)
@@ -956,11 +1005,25 @@
             removeEventListener("pointerdown",finish)
             removeEventListener("keydown",finish)
             introVisible=false
+            dispose=null
             intro.remove()
             canvas.remove()
             desktopLayer?.remove()
           }
-          const timer=setTimeout(finish,4450)
+          let timer=setTimeout(()=>{
+            if(!wrappedPending){finish();return}
+            cancelAnimationFrame(frame)
+            canvas.remove()
+            desktopLayer?.remove()
+            removeEventListener("resize",resize)
+            intro.classList.add("year-bloom")
+            intro.innerHTML='<i aria-hidden="true"></i><p>De todo 2026,<br><em>me quedo contigo.</em></p>'
+            timer=setTimeout(()=>{
+              wrappedPending=false
+              finish()
+              document.dispatchEvent(new Event("wrapped-reveal"))
+            },3100)
+          },4450)
           dispose=finish
           if (desktop.matches || reduced() || !ctx) return
           document.body.append(canvas)
@@ -1031,7 +1094,7 @@
         const appNode=document.getElementById("app")
         if (appNode) new MutationObserver(refresh).observe(appNode,{attributes:true,attributeFilter:["class"],childList:true,subtree:true})
         document.addEventListener("visibilitychange",refresh)
-        const refreshMotion=()=>{ applyPreference(); dispose?.(); dispose=null; stopSnow?.(); stopSnow=null; refresh() }
+        const refreshMotion=()=>{ applyPreference(); if(wrappedPending)return; dispose?.(); dispose=null; stopSnow?.(); stopSnow=null; refresh() }
         motion.addEventListener("change",refreshMotion)
         desktop.addEventListener("change",refreshMotion)
         refresh()
