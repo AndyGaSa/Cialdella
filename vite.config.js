@@ -13,6 +13,7 @@ export default defineConfig({
       writeBundle() {
         renameSync("_site/source.html", "_site/index.html");
         copyFileSync("assets/tucu-2026.mp3", "_site/assets/tucu-2026.mp3");
+        copyFileSync("assets/contigo.b64", "_site/assets/contigo.b64");
         copyFileSync("assets/geist-LICENSE.txt", "_site/assets/geist-LICENSE.txt");
         copyFileSync("CNAME", "_site/CNAME");
         for (const file of readdirSync("assets").filter((file) => /\.(png|jpe?g)$/.test(file)))
