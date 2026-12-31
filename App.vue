@@ -228,6 +228,7 @@ export default { ...app, components: { PasswordField } };
             <button class="ghost" @click="goSeed">crear post de prueba</button>
           </div>
 
+          <button v-if="nextPostPage && !isLoading" :ref="observeMorePosts" class="ghost more-posts" type="button" @click="loadPosts(null, nextPostPage)">Ver más entradas</button>
           <p v-if="!isLoading && errorMsg" class="muted">{{ errorMsg }}</p>
         </section>
 
@@ -280,7 +281,7 @@ export default { ...app, components: { PasswordField } };
             <template v-else>
               <article v-for="item in restaurants" :key="item.id" class="restaurant-card" @click="openRestaurant(item.id)">
                 <div class="restaurant-card-media">
-                  <img v-if="item.photos?.[0]?.url" :src="item.photos[0].url" :alt="item.name" decoding="async" />
+                  <img loading="lazy" v-if="item.photos?.[0]?.url" :src="item.photos[0].url" :alt="item.name" decoding="async" />
                   <div v-else class="restaurant-card-placeholder">🍝</div>
                   <div class="restaurant-score-badge">★ {{ scoreLabel(item.score) }}</div>
                 </div>
@@ -329,7 +330,7 @@ export default { ...app, components: { PasswordField } };
               <p class="muted">todavía no hay gustos. agrega el primero 🤍</p>
             </div>
             <article v-for="item in likes" :key="item.id" class="likes-item" @click="openLike(item)">
-              <img v-if="item.image_url" :src="item.image_url" :alt="item.title" decoding="async" />
+              <img loading="lazy" v-if="item.image_url" :src="item.image_url" :alt="item.title" decoding="async" />
               <div>
                 <h3>{{ item.title }}</h3>
                 <p>{{ likesExcerpt(item.description) }}</p>
@@ -425,6 +426,7 @@ export default { ...app, components: { PasswordField } };
             <div v-for="(item, idx) in currentRestaurant?.photos || []" :key="idx" class="media-item media-item--image">
               <img
                 class="media-photo"
+                :loading="idx === 0 ? 'eager' : 'lazy'"
                 :src="item.url"
                 :alt="item.caption || currentRestaurant?.name || 'foto'"
                 decoding="async"
@@ -456,13 +458,14 @@ export default { ...app, components: { PasswordField } };
               <img
                 v-if="item.type === 'image'"
                 class="media-photo"
+                :loading="idx === 0 ? 'eager' : 'lazy'"
                 :src="item.url"
                 :alt="item.caption || 'foto'"
                 decoding="async"
                 @click="openImage(item.url)"
               />
-              <audio v-else-if="item.type === 'audio'" controls :src="item.url"></audio>
-              <video v-else-if="item.type === 'video'" controls playsinline :src="item.url"></video>
+              <audio v-else-if="item.type === 'audio'" preload="none" controls :src="item.url"></audio>
+              <video v-else-if="item.type === 'video'" controls preload="metadata" playsinline :src="item.url"></video>
               <div v-if="shouldShowCaption(item)" class="muted">{{ item.caption }}</div>
             </div>
           </div>
