@@ -74,6 +74,18 @@ def exercise(browser, width, height, reduced='no-preference'):
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
     links=page.locator('.likes-mobile .likes-mobile-card' if width<=960 else '.sidebar .likes-card, .sidebar .restaurants-card')
     expect(links).to_have_count(3)
+    brand=page.get_by_role('link', name='Cialdella, volver al inicio')
+    expect(brand).to_be_visible()
+    if is_desktop:
+        # All three links must fit before scrolling, including at 1280x720.
+        assert links.evaluate_all('(cards) => cards.every(c => {const r=c.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})')
+        bounds=links.evaluate_all('(cards) => cards.map(c=>({top:c.getBoundingClientRect().top,bottom:c.getBoundingClientRect().bottom}))')
+        print(f'{width}x{height} sidebar initial card bounds: {bounds}',flush=True)
+        page.mouse.move(width-10,height/2)
+        style=lambda: brand.evaluate('(e) => {const s=getComputedStyle(e);return [s.transform,s.boxShadow,s.backgroundColor,s.filter,s.opacity]}')
+        before=style(); brand.hover(); page.wait_for_timeout(300)
+        assert before==style(), 'Brand card changes appearance on hover'
+        assert brand.evaluate('(e) => getComputedStyle(e).cursor')=='pointer'
     links.last.scroll_into_view_if_needed(); page.wait_for_timeout(500)
     assert requests==[(1,size)], 'Unexpected infinite load'
     for i in range(3):
@@ -81,6 +93,16 @@ def exercise(browser, width, height, reduced='no-preference'):
         assert links.nth(i).is_visible()
     prev=page.get_by_role('button',name='Página anterior'); nxt=page.get_by_role('button',name='Página siguiente')
     assert not prev.is_enabled()
+    # Click the bouquet and card whitespace independently from page two.
+    nxt.click(); expect(page.locator('.post-pagination span')).to_have_text(f'2 de {total}')
+    brand.locator('img.brand-photo').click()
+    expect(page.locator('.post-pagination span')).to_have_text(f'1 de {total}')
+    nxt.click(); expect(page.locator('.post-pagination span')).to_have_text(f'2 de {total}')
+    brand.click(position={'x':6,'y':brand.bounding_box()['height']/2})
+    expect(page.locator('.post-pagination span')).to_have_text(f'1 de {total}')
+    nxt.click(); expect(page.locator('.post-pagination span')).to_have_text(f'2 de {total}')
+    brand.focus(); brand.press('Enter')
+    expect(page.locator('.post-pagination span')).to_have_text(f'1 de {total}')
     for p in range(2,total+1):
         nxt.click(); expect(page.locator('.post-pagination span')).to_have_text(f'{p} de {total}')
         expect(cards).to_have_count(len(posts)-(p-1)*size if p==total else size)
@@ -100,13 +122,10 @@ def exercise(browser, width, height, reduced='no-preference'):
         expect(cards).to_have_count(size)
         first=snapshot('.winter-flurries');page.wait_for_timeout(300);assert first!=snapshot('.winter-flurries')
         expect(page.locator('.year-intro')).to_have_count(0,timeout=6500)
-        page.get_by_role('button',name='Pausar animaciones').click()
-        page.reload(); expect(cards).to_have_count(size)
-        page.wait_for_selector('.winter-flurries',state='attached')
-        expect(page.locator('.year-sparks')).to_have_count(0)
-        first=snapshot('.winter-flurries'); page.wait_for_timeout(350); assert first==snapshot('.winter-flurries')
-        page.get_by_role('button',name='Activar animaciones').click(force=True)
-        page.wait_for_selector('.year-sparks',state='attached')
+        # No animation switch, and stale stored pause does not freeze desktop.
+        page.evaluate("localStorage.setItem('cialdella:festive-motion','off')")
+        page.reload(); page.wait_for_selector('.year-sparks',state='attached')
+        expect(page.locator('.festive-motion-toggle')).to_have_count(0)
         first=snapshot('.winter-flurries'); page.wait_for_timeout(350); assert first!=snapshot('.winter-flurries')
     assert not errors, errors
     print(f'{width}x{height} {reduced}: paging, geometry, animation, footer passed',flush=True)

@@ -142,15 +142,15 @@ export default { ...app, components: { PasswordField } };
 
       <div class="page" v-if="gateUnlocked">
         <aside class="sidebar">
-        <div class="brand" :class="{ 'brand-compact': view !== 'list' }">
+        <a class="brand brand-link" :class="{ 'brand-compact': view !== 'list' }" href="#" aria-label="Cialdella, volver al inicio" @click.prevent="view = 'list'; loadPosts(); scrollToTop()">
           <div class="brand-mark">
             <img v-if="view === 'list'" class="brand-photo" src="assets/lirios.jpeg" alt="foto de fiona" decoding="async" />
           </div>
           <div class="brand-text">
-            <h1><button type="button" class="brand-home" aria-label="Cialdella, volver al inicio" @click="view = 'list'; loadPosts(); scrollToTop()">CIALDELLA</button></h1>
+            <h1>CIALDELLA</h1>
             <p>¡Hola, buenas! Aquí Fiona.</p>
           </div>
-        </div>
+        </a>
 
         <div class="sidebar-card main-cta">
           <h2>a darle al tucu tucu</h2>

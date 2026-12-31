@@ -378,6 +378,18 @@ body {
   gap: 16px;
 }
 
+.brand-link {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.brand-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
 .brand-mark {
   position: relative;
   display: grid;
@@ -1844,6 +1856,71 @@ button:hover {
 
   .sidebar > * {
     flex-shrink: 0;
+  }
+
+  .sidebar {
+    gap: 8px;
+  }
+
+  .brand {
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .brand-photo {
+    height: clamp(80px, 11.5vh, 112px);
+    border-radius: 16px;
+  }
+
+  .brand-text h1 {
+    font-size: 1.7rem;
+    text-decoration: none;
+  }
+
+  .brand-text p {
+    margin-top: 3px;
+  }
+
+  .sidebar-card {
+    padding: 10px 12px;
+  }
+
+  .sidebar-card h2 {
+    margin: 0 0 6px;
+    font-size: 1.1rem;
+  }
+
+  .main-cta .primary {
+    padding: 8px 14px;
+  }
+
+  .sidebar .likes-header {
+    gap: 8px;
+  }
+
+  .sidebar .likes-header .icon-only {
+    width: 52px;
+    height: 52px;
+  }
+
+  .sidebar .likes-header .icon-only img {
+    width: 60px;
+    height: 60px;
+  }
+
+  .sidebar .restaurants-card {
+    gap: 6px;
+  }
+
+  .sidebar .restaurants-card-copy p {
+    margin-bottom: 0;
+    line-height: 1.35;
+    font-size: 0.9rem;
+  }
+
+  .sidebar .restaurants-card-badge {
+    padding: 4px 10px;
+    font-size: 0.85rem;
   }
 
   .icon-only {

@@ -201,6 +201,12 @@
         letter-spacing:.025em; color:#245448;
       }
       [data-fiesta="navidad"] .brand-text p { margin:10px 0 3px; line-height:1.55 }
+      @media(min-width:961px) {
+        [data-fiesta="navidad"] .brand { padding-top:32px; gap:8px }
+        [data-fiesta="navidad"] .brand-photo { max-height:132px }
+        [data-fiesta="navidad"] .brand-text { padding-top:2px }
+        [data-fiesta="navidad"] .brand-text p { margin:3px 0 }
+      }
       [data-fiesta="navidad"] :is(.brand-text h1,.gate-title,.topbar h2,.mobile-card h2,.editor-title)::after {
         content:""; display:inline-block; width:.9em; height:.9em;
         margin-left:.36em; vertical-align:baseline;
@@ -630,9 +636,7 @@
         const root = document.documentElement
         const motion = matchMedia("(prefers-reduced-motion: reduce)")
         const desktop = matchMedia("(min-width: 961px)")
-        let preference = null
-        try { preference = localStorage.getItem("cialdella:festive-motion") } catch {}
-        const reduced = () => preference === "off" || (preference !== "on" && motion.matches && !desktop.matches)
+        const reduced = () => motion.matches && !desktop.matches
         const applyPreference = () => root.toggleAttribute("data-festive-static", reduced())
         applyPreference()
         const style = document.createElement("style")
@@ -667,8 +671,6 @@
             transform-origin:50% 75%;
             animation:thaw var(--melt,19s) ease-in-out var(--delay,0s) infinite;
           }
-          .brand-home { all:unset; cursor:pointer; color:inherit; font:inherit }
-          .brand-home:focus-visible { outline:2px solid currentColor; outline-offset:4px; border-radius:4px }
           html:root[data-fiesta="nuevo"] .gate::before,html:root[data-fiesta="nuevo"] .gate::after { display:none }
           html:root[data-fiesta="nuevo"] :is(.gate-card,.brand):not(.skeleton-card) {
             position:relative; padding-top:clamp(54px,16vw,72px);
@@ -680,6 +682,11 @@
           html:root[data-fiesta="nuevo"] .brand-text h1 { font-size:clamp(1.38rem,7vw,1.84rem); text-decoration:none }
           html:root[data-fiesta="nuevo"] .brand-compact .brand-mark { display:none }
           html:root[data-fiesta="nuevo"] .brand-compact { gap:8px }
+          @media (min-width:961px) {
+            html:root[data-fiesta="nuevo"] .brand { padding-top:42px; gap:8px; background-size:min(100%,280px) auto; }
+            html:root[data-fiesta="nuevo"] .brand-text h1 { font-size:1.55rem }
+            html:root[data-fiesta="nuevo"] .brand-text::after { margin-top:4px; font-size:.78rem }
+          }
           html:root[data-fiesta="nuevo"] :is(.post-card .date,.post-detail h3)::before {
             content:"✧"; color:#b57237; margin-right:7px;
           }
@@ -754,8 +761,6 @@
           @keyframes year-heart { 15%,36% { transform:scale(1.13) } 26%,50% { transform:scale(1) } }
           html[data-festive-static][data-fiesta="nuevo"] :is(.gate-card,.brand,.post-card:not(.skeleton-card))::after { animation:none }
           html[data-festive-static] :is(.year-intro,.year-intro div,.year-intro span) { animation:none }
-          .festive-motion-toggle { position:fixed; right:12px; bottom:12px; z-index:9997; padding:8px 12px; border-radius:20px; border:1px solid #e8c9bd; background:#fffdfc; color:#66394d; font:500 .78rem system-ui; box-shadow:0 2px 6px #672d420d; }
-          .festive-motion-toggle[hidden] { display:none }
         `
         const profiles = [
           "M1 15 Q7 9 23 10 C31 -1 51 0 57 8 Q72 5 78 11 Q93 10 99 15 Q82 18 62 16 Q53 22 47 16 Q14 18 1 15Z",
@@ -907,9 +912,6 @@
         let entered=false
         let dispose
         function refresh() {
-          toggle.hidden = root.dataset.fiesta !== "nuevo"
-          toggle.textContent = reduced() ? "❄ Activar animaciones" : "❄ Pausar animaciones"
-          toggle.setAttribute("aria-pressed", String(!reduced()))
           if (root.dataset.fiesta!=="nuevo" || document.hidden) {
             if (introVisible) entered=false
             dispose?.()
@@ -1013,19 +1015,6 @@
           }
           frame=requestAnimationFrame(draw)
         }
-        const toggle = document.createElement("button")
-        toggle.type = "button"
-        toggle.className = "festive-motion-toggle"
-        toggle.hidden = true
-        toggle.addEventListener("click", () => {
-          preference = reduced() ? "on" : "off"
-          try { localStorage.setItem("cialdella:festive-motion", preference) } catch {}
-          applyPreference()
-          dispose?.(); dispose=null; stopSnow?.(); stopSnow=null
-          if (!reduced()) entered=false
-          refresh()
-        })
-        document.body.append(toggle)
         new MutationObserver(refresh).observe(root,{attributes:true,attributeFilter:["data-fiesta"]})
         const appNode=document.getElementById("app")
         if (appNode) new MutationObserver(refresh).observe(appNode,{attributes:true,attributeFilter:["class"],childList:true,subtree:true})
