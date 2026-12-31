@@ -216,7 +216,7 @@ onBeforeUnmount(()=>{
       <h2>{{current.title}}<span v-if="current.k==='words'" class="yr-chulita">chulita 😏</span></h2>
       <h3 v-if="current.line">{{current.line}}</h3>
       <div v-if="current.k==='chart'" class="yr-tape-note" aria-hidden="true">a ver si escribimos un poquito más 🙈</div>
-      <div v-if="current.k==='likes'" class="yr-postit" aria-hidden="true">otra sección q está cogiendo polvo!!</div>
+      <div v-if="current.k==='likes'" class="yr-postit" aria-hidden="true">otra sección q está cogiendo polvo!! 😤🤐</div>
       <div v-if="current.byline" class="yr-authors">
         <div v-for="field in ['words','posts']" :key="field">
           <strong>{{field==='words'?'palabras':'posts'}}</strong>
@@ -251,6 +251,12 @@ onBeforeUnmount(()=>{
           <button type="button" @click="move(1)" aria-label="Archivo siguiente"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
         </div>
       </template>
+      <div v-if="current.wishRows" class="yr-wish">
+        <strong>hoy he añadido una sección nueva ♡ wishlist, donde queremos ir</strong>
+        <div v-for="([label,n],i) in current.wishRows" :key="i"><b>{{label}}</b><span>{{n}}</span></div>
+        <p v-if="current.wishRows.length">he añadido uno q te va a encantar 🙈</p>
+        <p v-else>aún por añadir, en 2027</p>
+      </div>
       <p class="yr-copy" v-if="current.copy">{{current.copy}}</p>
       <div v-if="current.links" class="yr-reads">
         <button v-for="link in current.links" :key="link.postId" type="button" class="yr-read" @click="readPost(link.postId)">{{link.label}} ↗</button>

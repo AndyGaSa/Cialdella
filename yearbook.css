@@ -1090,3 +1090,28 @@ body:has(.yr-link) .page--journal .content {
 .yr[data-kind="video"] .yr-reel {
   margin-top: 0;
 }
+
+/* Wishlist, chiquitita e informativa, al pie de restaurantes. */
+.yr-wish {
+  width: 100%;
+  margin-top: 1dvh;
+  padding-top: 10px;
+  border-top: 2px dashed currentColor;
+  font-size: 0.78em;
+  line-height: 1.35;
+}
+.yr-wish strong {
+  display: block;
+  font-weight: 750;
+  margin-bottom: 6px;
+}
+.yr-wish div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+}
+.yr-wish p {
+  margin: 6px 0 0;
+  opacity: 0.85;
+}

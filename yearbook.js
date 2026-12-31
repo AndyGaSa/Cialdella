@@ -239,8 +239,10 @@ export function buildStories({ posts, visits, likes, wishlist = [] }, strip = pl
       title: "¿volvemos?",
       rows: dinners.slice(0, 3).map((d) => [d.name, d.score + " / 5"]),
       copy: "hay que añadir más 🙈",
+      // Wishlist rides along small on the same slide, no slide of its own.
+      wishRows: wishlist.map((w) => [w.name, w.place || w.note || "pendiente"]),
     },
-    {
+    !dinners.length && {
       k: "wishlist",
       tag: "y en 2027…",
       title: "wishlist ♡",
