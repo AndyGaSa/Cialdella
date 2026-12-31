@@ -109,6 +109,9 @@ export default {
     };
   },
   computed: {
+    postsPerPage() {
+      return this.isMobile ? 5 : 15;
+    },
     likesOwnerName() {
       return this.likesOwner === "andy" ? "Andy" : "Fiona";
     },
@@ -137,7 +140,7 @@ export default {
     window.addEventListener("hashchange", this.startRecoveryFromUrl);
     if (!this.recoveryMode) {
       this.isRestoringSession = Boolean(knownUser);
-      backend.initialSession().then(({ record, posts }) => {
+      backend.initialSession(this.postsPerPage).then(({ record, posts }) => {
         this.isRestoringSession = false;
         if (record && !this.recoveryMode && !this.gateUnlocked) {
           this.initialPosts = posts;
@@ -277,8 +280,16 @@ export default {
       this.lightbox = { open: false, url: "" };
       this.mediaQuery = window.matchMedia("(max-width: 960px)");
       this.handleMediaChange = (event) => {
+        if (this.isMobile === event.matches) return;
+        const offset = (this.postPage - 1) * this.postsPerPage;
         this.isMobile = event.matches;
+        const page = Math.floor(offset / this.postsPerPage) + 1;
+        this.posts = [];
+        this.postPage = page;
+        this.totalPostPages = 1;
+        this.loadPosts(null, page);
       };
+      this.isMobile = this.mediaQuery.matches;
       this.mediaQuery.addEventListener("change", this.handleMediaChange);
       window.addEventListener("keydown", this.handleKeydown);
       this.setLikesTheme();
@@ -329,6 +340,9 @@ export default {
         // ignore storage failures
       }
     },
+    clearPostCaches() {
+      for (const name of ["posts", "posts:5", "posts:15"]) this.clearCache(this.cacheKey(name));
+    },
     cacheKey(name) {
       return `${CACHE_PREFIX}${this.currentUserId || "anonymous"}:${name}`;
     },
@@ -353,9 +367,10 @@ export default {
     },
     loadCachedData() {
       this.purgeStaleCaches();
-      const cachedPosts = this.readCache(this.cacheKey("posts"));
+      const cachedPosts =
+        this.readCache(this.cacheKey("posts:" + this.postsPerPage)) || this.readCache(this.cacheKey("posts"));
       if (cachedPosts?.length) {
-        this.posts = cachedPosts.slice(0, 5);
+        this.posts = cachedPosts.slice(0, this.postsPerPage);
       }
       const cachedLikes = this.readCache(this.cacheKey("likes"));
       if (cachedLikes) {
@@ -702,14 +717,19 @@ export default {
       const userId = this.currentUserId;
       const request = ++this.postsRequest;
       try {
-        const result = pending ? await pending : await backend.listPosts(page);
+        let result = pending ? await pending : await backend.listPosts(page, this.postsPerPage);
+        if (result.error) throw result.error;
+        if (!this.gateUnlocked || this.currentUserId !== userId || request !== this.postsRequest) return;
+        if (result.perPage !== this.postsPerPage || page > result.totalPages) {
+          result = await backend.listPosts(Math.min(page, result.totalPages || 1), this.postsPerPage);
+        }
         if (result.error) throw result.error;
         if (!this.gateUnlocked || this.currentUserId !== userId || request !== this.postsRequest) return;
         this.nextPostPage = result.nextPage;
         this.postPage = result.page;
         this.totalPostPages = result.totalPages;
         this.posts = result.items;
-        if (page === 1) this.writeCache(this.cacheKey("posts"), this.posts);
+        if (page === 1) this.writeCache(this.cacheKey("posts:" + this.postsPerPage), this.posts);
       } catch (error) {
         if (request === this.postsRequest) this.errorMsg = `No pude cargar los posts. ${error.message}`;
       } finally {
@@ -1103,7 +1123,7 @@ export default {
 
         await this.loadPosts();
         await this.openPost(saved.id);
-        this.clearCache(this.cacheKey("posts"));
+        this.clearPostCaches();
       } catch (error) {
         alert(error.message);
       } finally {
@@ -1129,7 +1149,7 @@ export default {
         return;
       }
       this.currentPost = null;
-      this.clearCache(this.cacheKey("posts"));
+      this.clearPostCaches();
       await this.loadPosts();
       this.view = "list";
     },
@@ -1142,7 +1162,7 @@ export default {
         return;
       }
       await this.openPost(this.currentPost.id);
-      this.clearCache(this.cacheKey("posts"));
+      this.clearPostCaches();
       this.view = "list";
       await this.loadPosts();
     },

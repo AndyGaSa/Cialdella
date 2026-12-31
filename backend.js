@@ -167,15 +167,17 @@ export function createBackend(pb) {
     }
   }
 
-  async function listPosts(page = 1) {
+  async function listPosts(page = 1, perPage = 5) {
+    perPage = perPage === 15 ? 15 : 5;
     try {
-      const result = await pb.collection("posts").getList(page, 5, {
+      const result = await pb.collection("posts").getList(page, perPage, {
         sort: "-created,-id",
         fields: "id,title,body,status,owner,created,updated",
       });
       return {
         items: result.items.map((record) => mapPost(pb, record, "")),
         page: result.page,
+        perPage,
         totalPages: Math.max(1, result.totalPages),
         nextPage: result.page < result.totalPages ? result.page + 1 : null,
       };
@@ -184,10 +186,10 @@ export function createBackend(pb) {
     }
   }
 
-  async function initialSession() {
+  async function initialSession(perPage = 5) {
     const userId = pb.authStore.record?.id;
     if (!pb.authStore.isValid || !userId) return { record: null, posts: null };
-    const posts = listPosts().then(
+    const posts = listPosts(1, perPage).then(
       (result) => result,
       (error) => ({ error }),
     );

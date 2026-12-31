@@ -202,7 +202,7 @@ export default { ...app, components: { PasswordField } };
         </header>
 
         <section v-if="view === 'list'" class="post-grid">
-          <article v-if="isLoading && !posts.length" v-for="n in 5" :key="`skeleton-${n}`" class="post-card skeleton-card">
+          <article v-if="isLoading && !posts.length" v-for="n in postsPerPage" :key="`skeleton-${n}`" class="post-card skeleton-card">
             <div class="skeleton-line short"></div>
             <div class="skeleton-line title"></div>
             <div class="skeleton-line"></div>

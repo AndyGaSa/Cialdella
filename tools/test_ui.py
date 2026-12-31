@@ -47,40 +47,67 @@ def exercise(browser, width, height, reduced='no-preference'):
     page.route('**/*',mock)
     page.goto(url)
     page.wait_for_selector('.winter-flurries',state='attached')
-    snapshot=lambda selector: page.locator(selector).evaluate('(c) => c.toDataURL()')
-    if reduced=='reduce':
-        assert page.locator('.year-sparks').count()==0
-        start=snapshot('.winter-flurries'); page.wait_for_timeout(350); assert start==snapshot('.winter-flurries')
-        page.get_by_role('button',name='Activar animaciones').click(force=True)
+    is_desktop=width>960
+    size=15 if is_desktop else 5
+    total=math.ceil(len(posts)/size)
+    def snapshot(selector):
+        if is_desktop:
+            return page.locator(selector+' i').first.evaluate('(e) => getComputedStyle(e).transform+getComputedStyle(e).opacity')
+        return page.locator(selector).evaluate('(c) => c.toDataURL()')
+    # Greeting must wait for actual dashboard, even if login takes longer.
+    page.wait_for_timeout(500 if not is_desktop else 4800)
+    expect(page.locator('.year-intro')).to_have_count(0)
+    expect(page.locator('.year-sparks')).to_have_count(0)
+    page.locator('.gate-form input[type=password]').fill('synthetic-password')
+    page.get_by_role('button',name='entrar',exact=True).click()
     page.wait_for_selector('.year-sparks',state='attached')
+    page.wait_for_timeout(180)
     first=snapshot('.winter-flurries'); fire=snapshot('.year-sparks')
     page.wait_for_timeout(550)
     assert first!=snapshot('.winter-flurries'), 'Snow animation did not move'
     assert fire!=snapshot('.year-sparks'), 'Confetti animation did not move'
     expect(page.locator('.year-intro')).to_have_count(0,timeout=6500)
-    page.locator('.gate-form input[type=password]').fill('synthetic-password')
-    page.get_by_role('button',name='entrar',exact=True).click()
     cards=page.locator('.post-grid article:not(.skeleton-card)')
-    expect(cards).to_have_count(5)
-    assert page.locator('.post-pagination').inner_text().strip().replace('\n',' ').find('1 de 15')>=0
-    assert requests==[(1,5)]
+    expect(cards).to_have_count(size)
+    expect(page.locator('.post-pagination span')).to_have_text(f'1 de {total}')
+    assert requests==[(1,size)]
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
-    # The footer is reachable immediately, not perpetually extended by infinite load.
     links=page.locator('.likes-mobile .likes-mobile-card' if width<=960 else '.sidebar .likes-card, .sidebar .restaurants-card')
     expect(links).to_have_count(3)
     links.last.scroll_into_view_if_needed(); page.wait_for_timeout(500)
-    assert requests==[(1,5)], 'Unexpected infinite load'
+    assert requests==[(1,size)], 'Unexpected infinite load'
     for i in range(3):
         links.nth(i).scroll_into_view_if_needed()
         assert links.nth(i).is_visible()
     prev=page.get_by_role('button',name='Página anterior'); nxt=page.get_by_role('button',name='Página siguiente')
     assert not prev.is_enabled()
-    for p in range(2,16):
-        nxt.click(); expect(page.locator('.post-pagination span')).to_have_text(f'{p} de 15')
-        expect(cards).to_have_count(1 if p==15 else 5)
-        expect(cards.first.locator('h3')).to_have_text(f'Entrada {(p-1)*5}')
+    for p in range(2,total+1):
+        nxt.click(); expect(page.locator('.post-pagination span')).to_have_text(f'{p} de {total}')
+        expect(cards).to_have_count(len(posts)-(p-1)*size if p==total else size)
+        expect(cards.first.locator('h3')).to_have_text(f'Entrada {(p-1)*size}')
     assert not nxt.is_enabled()
-    prev.click(); expect(page.locator('.post-pagination span')).to_have_text('14 de 15'); expect(cards).to_have_count(5)
+    prev.click(); expect(page.locator('.post-pagination span')).to_have_text(f'{total-1} de {total}'); expect(cards).to_have_count(size)
+    if is_desktop:
+        page.set_viewport_size({'width':390,'height':844})
+        mobile_page=((total-2)*size)//5+1
+        expect(page.locator('.post-pagination span')).to_have_text(f'{mobile_page} de 15')
+        expect(cards).to_have_count(5)
+        expect(cards.first.locator('h3')).to_have_text(f'Entrada {(mobile_page-1)*5}')
+        page.set_viewport_size({'width':width,'height':height})
+        expect(page.locator('.post-pagination span')).to_have_text(f'{total-1} de {total}')
+        expect(cards).to_have_count(size)
+        page.reload(); page.wait_for_selector('.year-sparks',state='attached')
+        expect(cards).to_have_count(size)
+        first=snapshot('.winter-flurries');page.wait_for_timeout(300);assert first!=snapshot('.winter-flurries')
+        expect(page.locator('.year-intro')).to_have_count(0,timeout=6500)
+        page.get_by_role('button',name='Pausar animaciones').click()
+        page.reload(); expect(cards).to_have_count(size)
+        page.wait_for_selector('.winter-flurries',state='attached')
+        expect(page.locator('.year-sparks')).to_have_count(0)
+        first=snapshot('.winter-flurries'); page.wait_for_timeout(350); assert first==snapshot('.winter-flurries')
+        page.get_by_role('button',name='Activar animaciones').click(force=True)
+        page.wait_for_selector('.year-sparks',state='attached')
+        first=snapshot('.winter-flurries'); page.wait_for_timeout(350); assert first!=snapshot('.winter-flurries')
     assert not errors, errors
     print(f'{width}x{height} {reduced}: paging, geometry, animation, footer passed',flush=True)
     context.close()

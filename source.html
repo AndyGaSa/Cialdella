@@ -629,9 +629,10 @@
       (() => {
         const root = document.documentElement
         const motion = matchMedia("(prefers-reduced-motion: reduce)")
+        const desktop = matchMedia("(min-width: 961px)")
         let preference = null
         try { preference = localStorage.getItem("cialdella:festive-motion") } catch {}
-        const reduced = () => preference === "off" || (preference !== "on" && motion.matches)
+        const reduced = () => preference === "off" || (preference !== "on" && motion.matches && !desktop.matches)
         const applyPreference = () => root.toggleAttribute("data-festive-static", reduced())
         applyPreference()
         const style = document.createElement("style")
@@ -694,6 +695,30 @@
               linear-gradient(#edf0ff,#fffaf9 50%,#d7e2f5);
           }
           [data-fiesta="nuevo"] :is(.gate-flowers,.gate-floats) { display:none }
+          .desktop-flakes { overflow:hidden; contain:strict; }
+          .desktop-flakes i {
+            position:absolute; color:#fefeff; text-shadow:0 0 2px #839bc488,0 1px 5px #b1c6e8;
+            font:normal var(--flake-size,12px)/1 serif; top:0; left:var(--flake-x); opacity:.91;
+            animation:desktop-drift var(--flake-duration) var(--flake-delay) linear infinite;
+            will-change:transform;
+          }
+          @keyframes desktop-drift {
+            from { transform:translate3d(-18px,-32px,0) rotate(0deg) }
+            to { transform:translate3d(35px,calc(100vh + 36px),0) rotate(225deg) }
+          }
+          html[data-festive-static] .desktop-flakes i { animation-play-state:paused }
+          .desktop-sparks { overflow:hidden; contain:strict }
+          .desktop-sparks i {
+            position:absolute; width:var(--spark-size); height:var(--spark-size); top:var(--spark-y); left:var(--spark-x);
+            background:var(--spark-color); opacity:0; border-radius:2px;
+            animation:desktop-firework 1.4s var(--spark-delay) cubic-bezier(.14,.6,.35,1) both;
+          }
+          @keyframes desktop-firework {
+            0% { opacity:0; transform:translate3d(0,0,0) scale(.5) }
+            12% { opacity:.9 }
+            65% { opacity:.75 }
+            100% { opacity:0; transform:translate3d(var(--spark-dx),var(--spark-dy),0) rotate(125deg) }
+          }
           .winter-flurries { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:9999 }
           @keyframes thaw {
             0%,32%,100% { transform:scaleY(1) }
@@ -757,7 +782,37 @@
           if (snow) snow.currentTime=snow.effect.getTiming().delay+snow.effect.getTiming().duration*.64
         },{passive:true})
         let stopSnow
+        function desktopSnow() {
+          const layer=document.createElement("div")
+          layer.className="winter-flurries desktop-flakes"
+          layer.setAttribute("aria-hidden","true")
+          const count=motion.matches ? 38 : 76
+          for(let index=0;index<count;index++) {
+            const flake=document.createElement("i")
+            flake.textContent=index%5===0 ? "❄" : "•"
+            const duration=motion.matches ? 20+Math.random()*15 : 9+Math.random()*16
+            flake.style.cssText="--flake-x:"+Math.random()*100+"%;--flake-size:"+(index%5===0?13+Math.random()*7:5+Math.random()*7)+"px;--flake-duration:"+duration+"s;--flake-delay:-"+Math.random()*duration+"s"
+            layer.append(flake)
+          }
+          document.body.append(layer)
+          return ()=>layer.remove()
+        }
+        function desktopSparks() {
+          const layer=document.createElement("div")
+          layer.className="year-sparks desktop-sparks"
+          layer.setAttribute("aria-hidden","true")
+          const colors=["#d69d4b","#eac47a","#ca5276","#ed9ca8","#bb899f"]
+          const shows=[[0,17,23],[.48,84,18],[1.08,75,79],[1.65,12,70],[2.25,40,14],[2.85,89,67]]
+          for(const [delay,x,y] of shows) for(let j=0;j<(motion.matches?12:24);j++) {
+            const spark=document.createElement("i"), angle=j*2.4, radius=(motion.matches?65:120)+Math.random()*60
+            spark.style.cssText="--spark-x:"+x+"%;--spark-y:"+y+"%;--spark-color:"+colors[j%colors.length]+";--spark-size:"+(4+Math.random()*4)+"px;--spark-delay:"+delay+"s;--spark-dx:"+Math.cos(angle)*radius+"px;--spark-dy:"+Math.sin(angle)*radius+"px"
+            layer.append(spark)
+          }
+          document.body.append(layer)
+          return layer
+        }
         function snowfall() {
+          if (desktop.matches) return desktopSnow()
           const canvas=document.createElement("canvas")
           canvas.className="winter-flurries"
           canvas.setAttribute("aria-hidden","true")
@@ -856,6 +911,7 @@
           toggle.textContent = reduced() ? "❄ Activar animaciones" : "❄ Pausar animaciones"
           toggle.setAttribute("aria-pressed", String(!reduced()))
           if (root.dataset.fiesta!=="nuevo" || document.hidden) {
+            if (introVisible) entered=false
             dispose?.()
             stopSnow?.()
             stopSnow=null
@@ -863,17 +919,17 @@
             return
           }
           if (!stopSnow) stopSnow=snowfall()
-          if (dispose) return
           const date=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid"}).format(new Date())
           const year=Number(date.slice(0,4))+Number(date.slice(5,7)==="12")
           root.style.setProperty("--toast",'"✧  '+year+'  ·  Feliz Año Nuevo  ✧"')
-          if (entered) return
+          if (entered || dispose || !document.querySelector("#app.vue-ready .page")) return
           entered=true
           const intro=document.createElement("div")
           intro.className="year-intro"
           intro.innerHTML='<div><small>✧  '+year+'  ✧</small><strong>¡Feliz Año Nuevo,<em>mi amor! <span>❤️</span></em></strong></div>'
           introVisible=true
           document.body.append(intro)
+          const desktopLayer=desktop.matches && !reduced() ? desktopSparks() : null
           const canvas=document.createElement("canvas")
           canvas.className="year-sparks"
           canvas.setAttribute("aria-hidden","true")
@@ -888,12 +944,11 @@
             introVisible=false
             intro.remove()
             canvas.remove()
+            desktopLayer?.remove()
           }
           const timer=setTimeout(finish,4450)
           dispose=finish
-          addEventListener("pointerdown",finish)
-          addEventListener("keydown",finish)
-          if (reduced() || !ctx) return
+          if (desktop.matches || reduced() || !ctx) return
           document.body.append(canvas)
           let width,height
           function resize() {
@@ -972,8 +1027,12 @@
         })
         document.body.append(toggle)
         new MutationObserver(refresh).observe(root,{attributes:true,attributeFilter:["data-fiesta"]})
+        const appNode=document.getElementById("app")
+        if (appNode) new MutationObserver(refresh).observe(appNode,{attributes:true,attributeFilter:["class"],childList:true,subtree:true})
         document.addEventListener("visibilitychange",refresh)
-        motion.addEventListener("change",()=>{ applyPreference(); dispose?.(); dispose=null; stopSnow?.(); stopSnow=null; refresh() })
+        const refreshMotion=()=>{ applyPreference(); dispose?.(); dispose=null; stopSnow?.(); stopSnow=null; refresh() }
+        motion.addEventListener("change",refreshMotion)
+        desktop.addEventListener("change",refreshMotion)
         refresh()
       })()
     </script>

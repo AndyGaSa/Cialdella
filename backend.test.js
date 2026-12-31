@@ -426,3 +426,13 @@ test("Post pages keep a final partial page and stop at its end", async () => {
   expect(last.items).toHaveLength(1);
   expect(last.nextPage).toBeNull();
 });
+
+test("Desktop pages contain fifteen posts and clamp at the final partial page", async () => {
+  const backend = createBackend(
+    fakePocketBase({ posts: Array.from({ length: 71 }, (_, i) => ({ id: String(i) })) }),
+  );
+  const first = await backend.listPosts(1, 15);
+  expect(first.items).toHaveLength(15);
+  expect(first.totalPages).toBe(5);
+  expect((await backend.listPosts(5, 15)).items).toHaveLength(11);
+});
