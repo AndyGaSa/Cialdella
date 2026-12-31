@@ -1190,3 +1190,46 @@ body:has(.yr-link) .page--journal .content {
     opacity: 1;
   }
 }
+
+/* Cry slide: "innumerables" on one responsive line, never cut. */
+.yr[data-kind="cry"] h2 {
+  white-space: nowrap;
+  width: 100%;
+  font-size: clamp(30px, 11.2vw, 62px);
+  letter-spacing: -0.045em;
+  overflow-wrap: normal;
+  transform: rotate(-2deg);
+}
+/* Scribble: many 9s behind, charcoal-pencil texture. */
+.yr-scribble {
+  width: min(78vw, 300px);
+  height: 58px;
+}
+.yr-scribble span {
+  font-size: 40px;
+  letter-spacing: 0.04em;
+  color: transparent;
+  background: repeating-linear-gradient(97deg, #2b2b2bd9 0 2px, #55555599 2px 3px, #1c1c1cb3 3px 5px);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: blur(1.1px);
+}
+.yr-scribble path {
+  stroke: #262626;
+  stroke-width: 6;
+  stroke-dasharray: 14 3 5 2 22 4;
+  opacity: 0.92;
+  filter: blur(0.45px);
+}
+.yr-scribble path:nth-child(2) {
+  stroke-dasharray: 6 3 18 2 9 4;
+  opacity: 0.75;
+}
+.yr-scribble path:nth-child(3) {
+  stroke-dasharray: 20 4 7 3 12 2;
+  opacity: 0.85;
+}
+/* Photo slide: museum title fits. */
+.yr[data-kind="photo"] h2 {
+  font-size: clamp(30px, min(10vw, 6dvh), 52px);
+}

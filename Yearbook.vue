@@ -40,6 +40,8 @@ async function loadTiktok(url){
   }catch{if(photo.value?.tiktok===url)failed.value=true;}
 }
 watch(photo,(item)=>{if(item?.tiktok)loadTiktok(item.tiktok);else tiktokSrc.value="";});
+let videoRetried=false;
+function videoError(e){const v=e.target;if(!v.getAttribute("src"))return;if(!videoRetried){videoRetried=true;setTimeout(()=>{if(v.isConnected)v.load();},600);}else failed.value=true;}
 function seek(event){if(audio.value&&audioDuration.value)audio.value.currentTime=Number(event.target.value);}
 let resumeVideo=false;
 const testMode=()=>location.hash==="#wrapped-test";
@@ -126,7 +128,7 @@ function schedule(){
   const items=current.value.items;
   if(!items||items.length<2)return;
   timer=setTimeout(()=>{
-    // First jump lands on photo 9 (second in order), then it shuffles.
+    // Starts on photo 9; first jump lands on the 8 March photo, then shuffles.
     let next=shuffled?frame.value:Math.min(1,items.length-1);
     shuffled=true;
     while(next===frame.value)next=Math.floor(Math.random()*items.length);
@@ -136,12 +138,12 @@ function schedule(){
 function go(i){
   if(reading.value||i<0||i>=slides.value.length)return;
   slide.value=i;
-  // Photos start on the first one (8 March), then shuffle.
+  // Photos start on photo 9, then shuffle.
   frame.value=0;shuffled=false;failed.value=false;schedule();
 }
 function move(delta){
   const len=current.value.items.length;
-  frame.value=(frame.value+delta+len)%len;failed.value=false;schedule();
+  frame.value=(frame.value+delta+len)%len;failed.value=false;videoRetried=false;schedule();
 }
 function pause(){
   paused.value=!paused.value;
@@ -212,7 +214,7 @@ onBeforeUnmount(()=>{
         </a>
       </figure>
       <div v-if="current.k==='words'" class="yr-tucutus" aria-hidden="true"><span v-for="i in 14" :key="i" :style="{'--i':i}">tucutú</span></div>
-      <div v-if="current.k==='cry'" class="yr-scribble" aria-hidden="true"><span>47</span><svg viewBox="0 0 120 44" preserveAspectRatio="none"><path d="M4 30 L34 12 L58 34 L86 10 L116 28"/><path d="M6 16 L40 34 L70 14 L98 32 L114 18"/><path d="M10 38 L46 20 L78 38 L110 22"/></svg></div>
+      <div v-if="current.k==='cry'" class="yr-scribble" aria-hidden="true"><span>999999999</span><svg viewBox="0 0 120 44" preserveAspectRatio="none"><path d="M4 30 L34 12 L58 34 L86 10 L116 28"/><path d="M6 16 L40 34 L70 14 L98 32 L114 18"/><path d="M10 38 L46 20 L78 38 L110 22"/></svg></div>
       <h2>{{current.title}}<span v-if="current.k==='words'" class="yr-chulita">chulita 😏</span></h2>
       <h3 v-if="current.line">{{current.line}}</h3>
       <div v-if="current.k==='chart'" class="yr-tape-note" aria-hidden="true">a ver si escribimos un poquito más 🙈</div>
@@ -239,9 +241,9 @@ onBeforeUnmount(()=>{
       </div>
       <template v-if="photo">
         <figure :key="frame">
-          <p v-if="failed">Este archivo no se pudo abrir.</p>
+          <p v-if="failed">Este archivo no se pudo abrir. <button type="button" class="yr-caption" @click="readPost">verlo en el post ↗</button></p>
           <p v-else-if="photo.tiktok && !tiktokSrc" class="yr-loading">cargando vídeo…</p>
-          <video v-else-if="current.k==='video'" :src="photo.tiktok?tiktokSrc:photo.url" muted playsinline controls preload="metadata" @error="e=>{if(e.target.getAttribute('src'))failed=true}" @play="e=>{if(!e.target.muted)audio?.pause()}" @volumechange="e=>{if(!e.target.muted)audio?.pause()}"></video>
+          <video v-else-if="current.k==='video'" :src="photo.tiktok?tiktokSrc:photo.url" muted playsinline controls preload="auto" @error="videoError" @loadeddata="failed=false" @play="e=>{if(!e.target.muted)audio?.pause()}" @volumechange="e=>{if(!e.target.muted)audio?.pause()}"></video>
           <img v-else :src="photo.url" decoding="async" :alt="photo.caption||photo.title" @error="failed=true">
           <figcaption><button type="button" class="yr-caption" @click="readPost">{{photo.date}} · {{photo.caption||photo.title}} ↗</button></figcaption>
         </figure>

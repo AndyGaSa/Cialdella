@@ -125,11 +125,11 @@ export function buildStories({ posts, visits, likes, wishlist = [] }, strip = pl
       if (media.type === "video") movies.push(item);
     }
   }
-  // Andy's order: the 8 March photo first, the old photo 9 second.
+  // Andy's order: start on photo 9, the 8 March photo second.
   const mar8 = photos.find((item) => item.date.endsWith("8 marzo"));
   const ninth = photos[8];
   const orderedPhotos = [
-    ...[mar8, ninth].filter(Boolean),
+    ...[ninth, mar8].filter(Boolean),
     ...photos.filter((item) => item !== mar8 && item !== ninth),
   ];
   const max = Math.max(...series);
@@ -217,8 +217,9 @@ export function buildStories({ posts, visits, likes, wishlist = [] }, strip = pl
     },
     orderedPhotos.length && {
       k: "photo",
-      tag: "mira esta",
-      title: orderedPhotos.length === 1 ? "1 fotito" : orderedPhotos.length + " fotitos",
+      tag: "mira aquí: nuestra galería",
+      title: "nuestro museo del Prado personal",
+      line: orderedPhotos.length === 1 ? "1 fotito" : orderedPhotos.length + " fotitos",
       items: orderedPhotos,
     },
     movies.length && {

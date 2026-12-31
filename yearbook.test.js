@@ -93,7 +93,7 @@ test("Count authors by final A: with A Andy, without A Fiona", () => {
   ]);
 });
 
-test("Videos count stored, external poem and TikTok body links; photos reorder 8 March then photo 9", () => {
+test("Videos count stored, external poem and TikTok body links; photos start on photo 9 then 8 March", () => {
   const media = Array.from({ length: 10 }, (_, i) => ({ type: "image", url: "p" + (i + 1) }));
   const posts = [
     { id: "a", title: "fotos", body: "hola", status: "published", created_at: "2026-02-01", media },
@@ -130,6 +130,6 @@ test("Videos count stored, external poem and TikTok body links; photos reorder 8
     "https://vm.tiktok.com/ZGdVfDvQc/",
   ]);
   const photo = stories.find((s) => s.k === "photo");
-  expect(photo.items.slice(0, 2).map((i) => i.url)).toEqual(["mar8", "p9"]);
+  expect(photo.items.slice(0, 2).map((i) => i.url)).toEqual(["p9", "mar8"]);
   expect(photo.items.length).toBe(11);
 });
