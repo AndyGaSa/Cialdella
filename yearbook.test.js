@@ -157,3 +157,28 @@ test("Top words type letter by letter, every row gets its letters", () => {
   expect(end.map((r) => r.text)).toEqual(["quiero", "tucutú", "mucho"]);
   expect(end.every((r) => r.done)).toBe(true);
 });
+
+test("YouTube and Spotify song links join the music slide", () => {
+  const post = (created_at, body) => ({ created_at, title: "x", body, status: "published", media: [] });
+  const stories = buildStories(
+    {
+      posts: [
+        post("2026-03-08 10:00:00.000Z", "escuchando contigo de pablopablo"),
+        post(
+          "2026-03-15 10:00:00.000Z",
+          'como dijo el chebru <a href="https://www.youtube.com/watch?v=-sgNoFqQRgo&amp;list=RD">pena</a>',
+        ),
+        post("2026-05-01 10:00:00.000Z", "https://open.spotify.com/track/abc123"),
+      ],
+      visits: [],
+      likes: [],
+    },
+    (s) => s,
+  );
+  expect(stories.find((s) => s.k === "song").rows).toEqual([
+    ["contigo · pablopablo", "8 marzo"],
+    ["pena (no tengas) · cheb rubën ▶ youtube", "15 marzo"],
+    ["una canción ♫ spotify", "1 mayo"],
+  ]);
+  expect(stories.find((s) => s.k === "photo")).toBeUndefined();
+});

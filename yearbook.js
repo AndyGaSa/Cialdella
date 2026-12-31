@@ -94,13 +94,25 @@ export function buildStories({ posts, visits, likes, wishlist = [] }, strip = pl
       }
     }
     // Named songs only: the music slide is a Spotify-style card, never our photos.
+    // Songs also arrive as links: YouTube and Spotify, not just named in text.
+    const trackDate = Number(d.slice(8)) + " " + months[Number(d.slice(5, 7)) - 1];
     for (const [pattern, label] of [
       [/contigo de pablopablo/i, "contigo · pablopablo"],
       [/cuando sea grande de alleh/i, "cuando sea grande · alleh"],
       [/taranta de alicante de yerai/i, "taranta de alicante · yerai cortés"],
     ])
-      if (pattern.test(body) && !tracks.some((t) => t[0] === label))
-        tracks.push([label, Number(d.slice(8)) + " " + months[Number(d.slice(5, 7)) - 1]]);
+      if (pattern.test(body) && !tracks.some((t) => t[0] === label)) tracks.push([label, trackDate]);
+    for (const match of (post.body || "").matchAll(
+      /https:\/\/(?:www\.|m\.|music\.)?(?:youtube\.com\/watch\?[^\s"'<>]*v=|youtu\.be\/)([\w-]{6,20})|https:\/\/open\.spotify\.com\/(?:track|album)\/([\w]+)/gi,
+    )) {
+      const label =
+        match[1] === "-sgNoFqQRgo"
+          ? "pena (no tengas) · cheb rubën ▶ youtube"
+          : match[1]
+            ? "una canción ▶ youtube"
+            : "una canción ♫ spotify";
+      if (!tracks.some((t) => t[0] === label && t[1] === trackDate)) tracks.push([label, trackDate]);
+    }
     // TikTok links live in the body, not in media: they are videos too.
     for (const match of (post.body || "").matchAll(
       /https:\/\/(?:(?:www|m)\.)?tiktok\.com\/@[\w.-]+\/video\/(\d{15,21})\/?|https:\/\/(?:(?:vm|vt)\.tiktok\.com\/|(?:www\.)?tiktok\.com\/t\/)([\w-]+)\/?/gi,
@@ -217,7 +229,7 @@ export function buildStories({ posts, visits, likes, wishlist = [] }, strip = pl
     },
     orderedPhotos.length && {
       k: "photo",
-      tag: "mira aquí: nuestra galería",
+      tag: "nuestra galería",
       title: "nuestro museo del Prado personal",
       line: orderedPhotos.length === 1 ? "1 fotito" : orderedPhotos.length + " fotitos",
       items: orderedPhotos,

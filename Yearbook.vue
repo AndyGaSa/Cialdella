@@ -158,6 +158,12 @@ function schedule(){
     frame.value=next;failed.value=false;schedule();
   },1250);
 }
+function again(){
+  // Back to the first slide, song from the top, music on again.
+  if(audio.value)audio.value.currentTime=0;
+  go(0);
+  if(audio.value?.paused)sound();
+}
 function go(i){
   if(reading.value||i<0||i>=slides.value.length)return;
   slide.value=i;
@@ -295,7 +301,7 @@ onBeforeUnmount(()=>{
       <template v-else>
         <button type="button" @click="go(slide-1)" :disabled="!slide" aria-label="Historia anterior"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
         <span>{{slide+1}} / {{slides.length}}</span>
-        <button type="button" v-if="current.k==='end'" class="yr-primary" @click="go(0)">otra vez ↻</button>
+        <button type="button" v-if="current.k==='end'" class="yr-primary" @click="again">dale con música otra vez ↻</button>
         <button type="button" v-else class="yr-primary" @click="go(slide+1)">siguiente <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
       </template>
     </footer>

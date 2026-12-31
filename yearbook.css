@@ -89,7 +89,8 @@ body:has(.yr[open]) {
 }
 .yr-shell {
   display: flex;
-  min-height: 100%;
+  height: 100%;
+  box-sizing: border-box;
   flex-direction: column;
   justify-content: space-between;
   position: relative;
@@ -169,6 +170,11 @@ body:has(.yr[open]) {
   display: flex;
   align-items: flex-start;
   flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
   gap: clamp(8px, 1.7dvh, 18px);
   position: relative;
   animation: yr-rise 0.45s ease-out;
@@ -1411,4 +1417,20 @@ body:has(.yr-link) .page--journal .content {
 
 .yr[data-kind="end"] .yr-copy {
   white-space: pre-line;
+}
+
+/* Next button always in the same place: header/footer never move, only the
+   slide content between them may scroll. */
+.yr header,
+.yr footer {
+  flex: none;
+}
+.yr section::-webkit-scrollbar {
+  display: none;
+}
+.yr footer .yr-primary {
+  min-width: min(232px, 60vw);
+  white-space: nowrap;
+  justify-content: center;
+  text-align: center;
 }
