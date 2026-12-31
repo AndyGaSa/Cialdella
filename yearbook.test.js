@@ -35,7 +35,38 @@ test("Shared journal, calendar boundaries and mixed media", () => {
   );
   expect(JSON.stringify(stories)).not.toMatch(/SECRET|NEXT/);
   expect(stories[0].title).toBe("1");
-  expect(stories[1].series[0]).toBe(1);
+  expect(stories.find((s) => s.k === "chart").series[0]).toBe(1);
   expect(stories.find((s) => s.k === "mood").rows.length).toBe(2);
   for (const k of ["song", "photo", "video"]) expect(stories.find((s) => s.k === k).items.length).toBe(1);
+});
+
+test("Quotes and laughter come verbatim from shared entries, with links back", () => {
+  const posts = [
+    "Hola buenas! Qué tal?",
+    "Hoy estoy muy feliz de estar aquí. JAJAJAJAJAJA te quiero te quiero",
+    "te quiero",
+  ].map((body, i) => ({ id: "p" + i, title: "t" + i, body, status: "published", created_at: "2026-02-13" }));
+  const stories = buildStories({ posts, visits: [], likes: [] }, (s) => s);
+  const find = (k) => stories.find((s) => s.k === k);
+  expect(find("first").title).toBe("“Hola buenas!”");
+  expect(find("laugh").title).toBe("JAJAJAJAJAJA");
+  expect(find("laugh").postId).toBe("p1");
+  expect(find("note").title).toBe("“Hoy estoy muy feliz de estar aquí.”");
+  expect(find("mood").rows).toEqual([["te quiero", 2]]);
+});
+test("Count known authors separately, excluding drafts and unassigned rows", () => {
+  const posts = ["fiona", "fiona", "andy", "", "andy"].map((author, i) => ({
+    author,
+    status: i === 4 ? "draft" : "published",
+    created_at: "2026-11-04",
+    body: i === 2 ? "uno dos tres" : "hola",
+    media: [],
+  }));
+  const slide = buildStories({ posts, visits: [], likes: [] }, (s) => s).find((s) => s.k === "authors");
+  expect(slide.byline).toEqual([
+    { name: "Fio", posts: 2, words: 2 },
+    { name: "Andy", posts: 1, words: 3 },
+  ]);
+  expect(slide.title).toBe("yo, Andy");
+  expect(slide.copy).toBe("1 post sin asignar");
 });

@@ -17,7 +17,7 @@ server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory='_site')
 threading.Thread(target=server.serve_forever, daemon=True).start()
 url = f'http://127.0.0.1:{server.server_port}/'
 posts = [{'id': f'fake{i:011d}', 'title': f'Entrada {i}', 'body': '<p>Historia de prueba</p>'*70,
-          'status': 'published', 'owner': 'fakeUser', 'created': '2026-12-30 12:00:00.000Z'}
+          'status': 'published', 'owner': 'fakeUser', 'expand':{'owner':{'person_key':'andy' if i%2 else 'fiona'}}, 'created': '2026-12-30 12:00:00.000Z'}
          for i in range(71)]
 user = {'id': 'fakeUser', 'person_key': 'fiona', 'collectionId': 'users', 'collectionName':'users'}
 enc = lambda x: base64.urlsafe_b64encode(json.dumps(x).encode()).decode().rstrip('=')
@@ -84,6 +84,7 @@ def exercise(browser, width, height, reduced='no-preference'):
     expect(page.locator('dialog.yr')).to_be_visible()
     page.get_by_role('button', name='Cerrar resumen').click()
     expect(page.locator('.yr-link')).to_be_visible()
+    expect(page.locator('.yr-link')).to_contain_text('volver a ver el Wrapped')
     cards=page.locator('.post-grid article:not(.skeleton-card)')
     expect(cards).to_have_count(size)
     expect(page.locator('.post-pagination span')).to_have_text(f'1 de {total}')
@@ -182,7 +183,17 @@ def exercise(browser, width, height, reduced='no-preference'):
         expect(page.locator('.yr-page h2')).to_have_text(str(len(posts)))
         page.get_by_role('button',name='Pausar historias').click()
         page.locator('.yr-primary').click()
+        expect(page.locator('.yr[data-kind="first"]')).to_be_visible()
+        page.locator('.yr-read').click()
+        expect(page.locator('.yr-reader article h2')).to_have_text('Entrada 0')
+        page.get_by_role('button',name='volver al Wrapped').click()
+        expect(page.locator('.yr[data-kind="first"]')).to_be_visible()
+        expect(page.get_by_role('button',name='Reanudar historias')).to_be_visible()
+        page.locator('.yr-primary').click()
         expect(page.locator('.yr-bars div')).to_have_count(12)
+        page.locator('.yr-primary').click()
+        expect(page.locator('.yr-authors .yr-pair').last).to_contain_text('Fio 36')
+        expect(page.locator('.yr-authors .yr-pair').last).to_contain_text('Andy 35')
         page.clock.set_fixed_time(datetime(2027,1,2,22,59,59,tzinfo=timezone.utc))
         expect(page.locator('.yr')).to_be_visible()
         page.clock.set_fixed_time(datetime(2027,1,2,23,0,0,tzinfo=timezone.utc))

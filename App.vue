@@ -202,7 +202,7 @@ export default { ...app, components: { PasswordField, Yearbook } };
           </div>
         </header>
 
-        <Yearbook v-if="view === 'list'" :key="currentUserId" :user="currentUserId" />
+        <Yearbook v-if="view === 'list' || view === 'detail'" :key="currentUserId" :user="currentUserId" :can-offer="view === 'list'" />
 
         <section v-if="view === 'list'" class="post-grid">
           <article v-if="isLoading && !posts.length" v-for="n in postsPerPage" :key="`skeleton-${n}`" class="post-card skeleton-card">

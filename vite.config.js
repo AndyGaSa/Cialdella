@@ -13,6 +13,7 @@ export default defineConfig({
       writeBundle() {
         renameSync("_site/source.html", "_site/index.html");
         copyFileSync("assets/tucu-2026.mp3", "_site/assets/tucu-2026.mp3");
+        copyFileSync("assets/geist-LICENSE.txt", "_site/assets/geist-LICENSE.txt");
         copyFileSync("CNAME", "_site/CNAME");
         for (const file of readdirSync("assets").filter((file) => /\.(png|jpe?g)$/.test(file)))
           copyFileSync("assets/" + file, "_site/assets/" + file);
@@ -29,7 +30,9 @@ export default defineConfig({
       input: "source.html",
       output: {
         assetFileNames: (asset) =>
-          /\.(png|jpe?g)$/.test(asset.names[0]) ? "assets/[name][extname]" : "assets/[name]-[hash][extname]",
+          /\.(png|jpe?g|woff2)$/.test(asset.names[0])
+            ? "assets/[name][extname]"
+            : "assets/[name]-[hash][extname]",
       },
     },
   },

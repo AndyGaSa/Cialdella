@@ -13,6 +13,13 @@ const day = (value) => {
   const t = Date.parse((value || "").replace(" ", "T"));
   return Number.isFinite(t) ? date.format(t) : "";
 };
+export function readerText(html) {
+  const template = document.createElement("template");
+  template.innerHTML = html.replace(/<br\s*\/?>|<\/(?:p|div|li|h[1-6])>/gi, "\n");
+  template.content.querySelectorAll("script,style,iframe").forEach((el) => el.remove());
+  return template.content.textContent.replace(/\n{3,}/g, "\n\n").trim();
+}
+
 function plain(html) {
   const template = document.createElement("template");
   template.innerHTML = html.replace(/<[^>]*>/g, " ");
@@ -22,37 +29,69 @@ function plain(html) {
 export function buildStories({ posts, visits, likes }, strip = plain) {
   const journal = posts.filter((p) => p.status === "published" && day(p.created_at).startsWith("2026-"));
   if (!journal.length) return [];
+  const authors = {
+    fiona: { name: "Fio", posts: 0, words: 0 },
+    andy: { name: "Andy", posts: 0, words: 0 },
+  };
+  let unknown = 0;
   const series = months.map(() => 0);
   const days = new Set();
   const photos = [],
     movies = [],
     songs = [];
-  const counts = [
-    ["cariño", /\b(?:amor|cariño|besos?|abrazos?|quiero mucho|te quiero|te amo)\b/iu],
-    ["risas", /j[aei]j[aei]|\b(?:risas?|reír|reímos)\b|😂|🤣/iu],
-    ["nostalgia", /\b(?:extraño|nostalgia|echo de menos|añoro|echar de menos)\b/iu],
-    ["ilusión", /\b(?:ilusión|ganas de|feliz|felicidad|emocionad[oa]|alegría)\b/iu],
-    ["días difíciles", /\b(?:triste|lloré|llorar|agobiad[ao]|ansiedad|miedo)\b/iu],
-  ].map(([label, re]) => ({ label, re, n: 0 }));
+  // Keep the spelling they actually used. Count posts, so a refrain in a
+  // single paragraph doesn't outweigh something that came up all year.
+  const sayings = new Map();
+  const feelings = [];
+  const phrases =
+    /(?:^|[^\p{L}\p{N}])((?:(?:te|t) (?:quiero|amo|echo de menos|extraño|adoro)|tqm|tkm|mi (?:amor|vida|niñ[oa]|cielo)|me (?:encantas|gustas)|buenos d[ií]as|buenas noches|juntitos|tucu tucu|no ligue|hola buenas|j{2,}|(?:j[aei]){2,}j?|(?:❤️|💗|💕|💖|🥹|😭|🫶|😂)+))(?![\p{L}\p{N}])/giu;
+  let biggestLaugh = "",
+    laughPost,
+    firstLine = "";
   let words = 0,
     longest = 0,
-    longTitle = "";
+    longestPost;
   for (const post of journal) {
     const d = day(post.created_at);
     days.add(d);
     series[Number(d.slice(5, 7)) - 1]++;
     const body = strip(post.body || "");
     const total = (body.match(/[\p{L}\p{N}]+/gu) || []).length;
+    if (post.author === "andy" || post.author === "fiona") {
+      authors[post.author].posts++;
+      authors[post.author].words += total;
+    } else unknown++;
     words += total;
     if (total > longest) {
       longest = total;
-      longTitle = post.title;
+      longestPost = post;
     }
-    for (const row of counts) if (row.re.test(body)) row.n++;
+    if (post === journal[0]) {
+      const first = (body.match(/^.*?[.!?](?=\s|$)/)?.[0] || body).trim();
+      firstLine = first.length > 104 ? first.slice(0, 104).replace(/\s+\S*$/, "") + "…" : first;
+    }
+    const feeling = body.match(
+      /(?:^|[.!?]\s+)((?:hoy |ahora |últimamente )?(?:me siento|estoy (?:muy |super |súper |tan )?(?:feliz|content[oa]|triste|nervios[oa]|ilusionad[oa])|me hace (?:mucha )?ilusión|echo de menos|te echo de menos)\s+[^.!?]{2,92}[.!?]+)(?=\s|$)/iu,
+    );
+    if (feeling && feeling[1] !== firstLine) feelings.push({ text: feeling[1], post, d });
+    const seen = new Set();
+    for (const [, literal] of body.matchAll(phrases)) {
+      const key = literal.toLocaleLowerCase("es");
+      if (/^j/i.test(key) && !key.startsWith("junt") && literal.length > biggestLaugh.length) {
+        biggestLaugh = literal;
+        laughPost = post;
+      }
+      if (seen.has(key) || literal.length > 22) continue;
+      seen.add(key);
+      const entry = sayings.get(key) || { label: literal, n: 0 };
+      entry.n++;
+      sayings.set(key, entry);
+    }
     const track = /spotify|canci[oó]n|canciones|playlist|m[uú]sica|escuchando|banda sonora|open\.spotify/i;
     for (const media of post.media || []) {
       const item = {
         url: media.url,
+        postId: post.id,
         title: post.title,
         date: d.slice(8) + " " + months[Number(d.slice(5, 7)) - 1],
         caption: media.caption,
@@ -66,91 +105,132 @@ export function buildStories({ posts, visits, likes }, strip = plain) {
   }
   const max = Math.max(...series);
   const peak = months[series.indexOf(max)];
-  const top = counts
-    .filter((r) => r.n)
+  const top = Array.from(sayings.values())
+    .filter((r) => r.n >= 2 || journal.length === 1)
     .sort((a, b) => b.n - a.n)
     .slice(0, 4);
   const dinners = visits.filter((v) => day(v.visit_date || v.created).startsWith("2026-"));
   const loved = likes.filter((l) => day(l.created).startsWith("2026-"));
+  const first = journal[0];
+  const firstDate = day(first.created_at);
+  const note = feelings.at(-1);
   const result = [
     {
       k: "diary",
-      tag: "El diario de Fiona",
+      tag: "a darle al tucu tucu",
       title: String(journal.length),
-      line: journal.length === 1 ? "entrada publicada" : "entradas publicadas",
+      line: journal.length === 1 ? "vez q nos dio por escribir" : "veces q nos dio por escribir",
       copy:
-        (days.size === 1 ? "Un día para recordar. " : "Escribimos en " + days.size + " días distintos. ") +
-        "Todo empezó con «" +
-        journal[0].title +
-        "».",
+        days.size === 1
+          ? "todo el mismo día"
+          : journal.length === days.size
+            ? days.size + " días contando nuestra vida"
+            : "en " + days.size + " días distintos",
+    },
+    firstLine && {
+      k: "first",
+      tag: "¿te acuerdas de esto?",
+      title: "“" + firstLine + "”",
+      copy:
+        first.title + " · " + Number(firstDate.slice(8)) + " de " + months[Number(firstDate.slice(5, 7)) - 1],
+      postId: first.id,
+      link: "leer la primera del año",
     },
     {
       k: "chart",
-      tag: "El ritmo del diario",
+      tag: "cuándo nos dio más por escribir",
       title: peak,
-      line: max + " " + (max === 1 ? "entrada" : "entradas"),
+      line: max + (max === 1 ? " post" : " posts"),
       series,
-      copy: "Así se repartieron nuestras historias, mes a mes.",
+    },
+    unknown < journal.length && {
+      k: "authors",
+      tag: "quién ha escrito más??",
+      title:
+        authors.fiona.words === authors.andy.words
+          ? "empate"
+          : authors.fiona.words > authors.andy.words
+            ? "tú, Fio"
+            : "yo, Andy",
+      byline: Object.values(authors),
+      copy: unknown ? (unknown === 1 ? "1 post sin asignar" : unknown + " posts sin asignar") : "",
     },
     words && {
       k: "words",
-      tag: "A darle al tucu tucu",
+      tag: "entre tú y yo hemos escrito",
       title: number.format(words),
-      line: "palabras",
-      copy: "La entrada más larga fue «" + longTitle + "», con " + number.format(longest) + " palabras.",
+      line: words === 1 ? "palabra" : "palabras",
+      copy: "solo en «" + longestPost.title + "» hay " + number.format(longest),
+      postId: longestPost.id,
+      link: "a ver qué contamos",
     },
     top.length && {
       k: "mood",
-      tag: "Entre líneas",
-      title: "Cómo sonamos",
+      tag: "en cuántos posts lo pusimos",
+      title: "muy de nosotros",
       rows: top.map((t) => [t.label, t.n]),
-      copy: "Entradas con expresiones de cada tema. Una misma historia puede contar en varios.",
+    },
+    note && {
+      k: "note",
+      tag: Number(note.d.slice(8)) + " de " + months[Number(note.d.slice(5, 7)) - 1],
+      title: "“" + note.text + "”",
+      copy: note.post.title,
+      postId: note.post.id,
+      link: "seguir leyendo",
+    },
+    biggestLaugh.length >= 10 && {
+      k: "laugh",
+      tag: "la risa más larga del blog",
+      title: biggestLaugh.slice(0, 52) + (biggestLaugh.length > 52 ? "…" : ""),
+      copy: "en «" + laughPost.title + "»",
+      postId: laughPost.id,
+      link: "q nos hizo tanta gracia??",
     },
     photos.length && {
       k: "photo",
-      tag: "Carrete compartido",
-      title: photos.length === 1 ? "1 foto" : photos.length + " fotos",
+      tag: "mira esta",
+      title: photos.length === 1 ? "1 fotito" : photos.length + " fotitos",
       items: photos,
     },
     movies.length && {
       k: "video",
-      tag: "Con movimiento",
+      tag: "espera q hay más",
       title: movies.length === 1 ? "1 vídeo" : movies.length + " vídeos",
       items: movies,
     },
     songs.length && {
       k: "song",
-      tag: "Banda sonora",
-      title: "Lo que sonaba",
+      tag: "cuando hablábamos de música",
+      title: "¿te suena?",
       items: songs,
-      copy: "Imágenes de entradas que hablan de música.",
     },
     dinners.length && {
       k: "food",
-      tag: "Restaurantes juntitos",
-      title: "Mesa para dos",
+      tag: "restaurantes juntitos",
+      title: "¿volvemos?",
       rows: dinners.slice(0, 3).map((d) => [d.name, d.score + " / 5"]),
-      copy:
-        dinners.length === 1
-          ? "Nuestra primera mesa del año."
-          : dinners.length + " visitas en el diario. Estas se llevaron las mejores notas.",
+      copy: dinners.length > 3 ? "nuestro top 3" : "",
     },
     loved.length && {
       k: "likes",
-      tag: "Pequeñas obsesiones",
-      title: "Nos flipa",
-      rows: loved.slice(-3).map((l) => [l.title, "♥"]),
-      copy:
-        loved.length === 1
-          ? "Guardado este año."
-          : "De las " + loved.length + " cosas que guardamos este año.",
+      tag: "Fio y Andy",
+      title: "cosas q nos 💖",
+      rows: loved
+        .slice(-4)
+        .map((l) => [
+          l.title,
+          l.expand?.person?.person_key === "andy"
+            ? "Andy"
+            : l.expand?.person?.person_key === "fiona"
+              ? "Fio"
+              : "♥",
+        ]),
     },
     {
       k: "end",
-      tag: "Fin de la cara A",
-      title: "¿Otro año juntitos?",
-      line: "Feliz 2027, mi amor.",
-      copy: "Que nos sigan faltando páginas.",
+      tag: "y eso q era un no ligue",
+      title: "me sigues gustando",
+      line: "feliz año mi amor ❤️",
     },
   ];
   return result.filter(Boolean);

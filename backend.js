@@ -323,12 +323,15 @@ export function createBackend(pb) {
 
     async yearbook() {
       const userId = pb.authStore.record?.id;
-      if (!userId || !pb.authStore.isValid) throw new Error("Sesión caducada");
+      if (!userId || !pb.authStore.isValid || pb.authStore.record?.person_key !== "fiona")
+        throw new Error("Sesión caducada");
       const [posts, token, visits, likes] = await Promise.all([
         pb.collection("posts").getFullList({
           filter:
             'status = "published" && created >= "2025-12-31 23:00:00.000Z" && created < "2026-12-31 23:00:00.000Z"',
-          fields: "collectionId,collectionName,id,title,body,status,created,media,media_files",
+          expand: "owner",
+          fields:
+            "collectionId,collectionName,id,title,body,status,created,media,media_files,owner,expand.owner.person_key",
           sort: "created,id",
         }),
         fileToken(),
@@ -338,7 +341,11 @@ export function createBackend(pb) {
           .catch(() => []),
         pb
           .collection("likes")
-          .getFullList({ fields: "id,title,created", sort: "created" })
+          .getFullList({
+            fields: "id,title,created,expand.person.person_key",
+            expand: "person",
+            sort: "created",
+          })
           .catch(() => []),
       ]);
       if (!pb.authStore.isValid || pb.authStore.record?.id !== userId) throw new Error("Sesión caducada");
@@ -347,6 +354,7 @@ export function createBackend(pb) {
           .filter((p) => p.status === "published")
           .map((p) => {
             const post = mapPost(pb, p, token);
+            post.author = p.expand?.owner?.person_key || "";
             post.media = post.media.filter((m) => m.path && m.url && m.url !== m.external_url);
             return post;
           }),

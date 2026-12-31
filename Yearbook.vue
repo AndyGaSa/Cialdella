@@ -1,27 +1,35 @@
 <script setup>
 import {computed, onMounted, onBeforeUnmount, ref, nextTick, watch} from "vue";
 import {backend} from "./backend.js";
-import {available, buildStories} from "./yearbook.js";
-const props=defineProps({user:String});
+import {available, buildStories, readerText} from "./yearbook.js";
+
+const props=defineProps({user:String,canOffer:Boolean});
 const active=ref(false), modal=ref(null), audio=ref(null), slides=ref([]), slide=ref(-1), frame=ref(0);
 const failed=ref(false), error=ref(""), loading=ref(false), playing=ref(false), paused=ref(false);
 const current=computed(()=>slides.value[slide.value]);
 const photo=computed(()=>current.value?.items?.[frame.value]);
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+const posts=new Map();
+const reading=ref(null),reader=ref(null),shown=ref(false),replay=ref(false);
+let resumeVideo=false;
+function eligible(){
+  const record=backend.currentUser();
+  return record?.id===props.user && record?.person_key==="fiona" && available(Date.now());
+}
 const introKey="cialdella:2026:intro:"+props.user;
 let clock, timer, attempt=0, offered=false, down, resume=false;
 function tick(){
-  active.value=available(Date.now());
+  active.value=eligible();
   if(!active.value){if(modal.value?.open)close();if(Date.now()>=Date.parse("2027-01-02T23:00:00Z"))clearInterval(clock);return;}
-  if(offered || document.hidden || document.querySelector(".year-intro"))return;
+  if(offered || !props.canOffer || document.hidden || document.querySelector(".year-intro"))return;
   if(!document.documentElement.hasAttribute("data-newyear-revealed") && new Date().getUTCFullYear()===2026)return;
   offered=true;
-  try {if(localStorage.getItem(introKey))return;} catch {}
+  try {if(localStorage.getItem(introKey)){replay.value=true;return;}} catch {}
   nextTick(open);
 }
 function open(){
-  if(!available(Date.now())||!modal.value||modal.value.open)return;
-  modal.value.showModal();
+  if(!eligible()||!modal.value||modal.value.open)return;
+  modal.value.showModal();shown.value=true;
   try{localStorage.setItem(introKey,"1");}catch {}
 }
 function close(){
@@ -29,9 +37,31 @@ function close(){
   clearTimeout(timer);
   audio.value?.pause();
   if(audio.value)audio.value.currentTime=0;
-  modal.value?.close();
+  reader.value?.close();reading.value=null;resumeVideo=false;
+  posts.clear();modal.value?.close();shown.value=false;replay.value=true;
   slides.value=[]; slide.value=-1;frame.value=0;error.value="";loading.value=false;
   playing.value=false;resume=false;
+}
+function readPost(){
+  const article=posts.get(photo.value?.postId||current.value?.postId);
+  if(!article || !eligible())return;
+  clearTimeout(timer);
+  const video=modal.value.querySelector("video");
+  resumeVideo=Boolean(video&&!video.paused);
+  video?.pause();
+  reading.value={title:article.title, text:readerText(article.body||""), images:article.media.filter(m=>m.type==="image")};
+  nextTick(()=>{
+    if(!reading.value || !reader.value)return;
+    reader.value.showModal();
+    reader.value.scrollTop=0;
+  });
+}
+function back(){
+  reader.value?.close();
+  reading.value=null;
+  if(resumeVideo)modal.value?.querySelector("video")?.play().catch(()=>{});
+  resumeVideo=false;
+  schedule();
 }
 function sound(){
   const el=audio.value;
@@ -40,7 +70,7 @@ function sound(){
   el.play().catch(()=>{playing.value=false;});
 }
 async function begin(){
-  if(!available(Date.now()))return close();
+  if(!eligible())return close();
   if(loading.value)return;
   const id=++attempt;
   if(audio.value.paused)sound();
@@ -48,8 +78,9 @@ async function begin(){
   try{
     const data=await backend.yearbook();
     if(attempt!==id)return;
-    if(!available(Date.now()))return close();
+    if(!eligible())return close();
     slides.value=buildStories(data);
+    for(const post of data.posts)if(post.status==="published")posts.set(post.id,post);
     if(!slides.value.length)error.value="Todavía no hay entradas publicadas de 2026.";
     else {paused.value=reduced.matches;go(0);}
   }catch{if(attempt===id)error.value="No se pudo abrir el diario. Comprueba la conexión y tu sesión.";}
@@ -57,7 +88,7 @@ async function begin(){
 }
 function schedule(){
   clearTimeout(timer);
-  if(paused.value||document.hidden||!current.value||current.value.k==="end")return;
+  if(reading.value||paused.value||document.hidden||!current.value||current.value.k==="end")return;
   timer=setTimeout(()=>{
     const items=current.value?.items;
     // Sample the whole year during autoplay. The arrows still visit every item.
@@ -66,10 +97,10 @@ function schedule(){
       failed.value=false;schedule();
     }
     else go(slide.value+1);
-  },current.value.k==="video"?10500:photo.value?4500:7200);
+  },current.value.k==="video"?10500:photo.value?4500:current.value.k==="first"?10000:7200);
 }
 function go(i){
-  if(i<0||i>=slides.value.length)return;
+  if(reading.value||i<0||i>=slides.value.length)return;
   slide.value=i;frame.value=0;failed.value=false;schedule();
 }
 function move(delta){
@@ -87,7 +118,7 @@ function visibility(){
   schedule();
 }
 function swipe(e){
-  if(!down || !current.value)return;
+  if(reading.value || !down || !current.value)return;
   const dx=e.changedTouches[0].clientX-down.clientX;
   const dy=e.changedTouches[0].clientY-down.clientY;
   down=null;
@@ -96,6 +127,8 @@ function swipe(e){
 watch([slide,frame],()=>{if(modal.value)modal.value.scrollTop=0;});
 onMounted(()=>{
   // Keep a tab open across midnight, including a return from the background.
+  if(backend.currentUser()?.person_key!=="fiona")return;
+  try{replay.value=Boolean(localStorage.getItem(introKey));}catch{}
   if(Date.now()<Date.parse("2027-01-02T23:00:00Z"))clock=setInterval(tick,500);
   document.addEventListener("visibilitychange",visibility);
 });
@@ -104,10 +137,10 @@ onBeforeUnmount(()=>{
 });
 </script>
 <template>
-<button class="yr-link" type="button" v-if="active" @click="open">
-  <span aria-hidden="true">✳</span><b>Cialdella Wrapped · 2026</b><span>Ver ↗</span>
-</button>
 <Teleport to="body">
+<button class="yr-link" type="button" v-if="active && !shown && (replay || canOffer)" @click="open">
+  <span aria-hidden="true">✳</span><b>{{replay?"volver a ver el Wrapped":"ver mi Wrapped"}}</b><span aria-hidden="true">↗</span>
+</button>
 <dialog v-if="active" class="yr" ref="modal" aria-label="Nuestro 2026" @cancel.prevent="close"
   @keydown.left.prevent="go(slide-1)" @keydown.right.prevent="go(slide+1)"
   @touchstart.passive="down=$event.touches[0]" @touchend.passive="swipe"
@@ -117,22 +150,29 @@ onBeforeUnmount(()=>{
     <header>
       <div class="yr-steps" v-if="current"><i v-for="(_,i) in slides" :key="i" :class="{seen:i<=slide}"></i></div>
       <strong>CIALDELLA <em>’26</em></strong>
-      <button v-if="current" type="button" @click="sound" :aria-label="playing?'Silenciar música':'Activar música'" :aria-pressed="playing">{{playing?'♫':'♫ ×'}}</button>
-      <button v-if="current && current.k!=='end'" type="button" @click="pause" :aria-label="paused?'Reanudar historias':'Pausar historias'">{{paused?'▶':'Ⅱ'}}</button>
-      <button type="button" @click="close" aria-label="Cerrar resumen">✕</button>
+      <button v-if="current" type="button" @click="sound" :aria-label="playing?'Silenciar música':'Activar música'" :aria-pressed="playing"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path v-if="playing" d="M16 9q3 3 0 6m3-9q5 6 0 12"/><path v-else d="M17 10l5 5m0-5-5 5"/></svg></button>
+      <button v-if="current && current.k!=='end'" type="button" @click="pause" :aria-label="paused?'Reanudar historias':'Pausar historias'"><svg aria-hidden="true" viewBox="0 0 24 24"><path v-if="paused" d="M7 4l12 8-12 8z" fill="currentColor"/><path v-else d="M8 5v14M16 5v14" stroke-width="3.5"/></svg></button>
+      <button type="button" @click="close" aria-label="Cerrar resumen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></svg></button>
     </header>
     <section v-if="!current" class="yr-cover">
       <div class="yr-disc" aria-hidden="true"><span>♥</span></div>
       <div class="yr-stamp">F + A</div>
-      <p class="yr-tag">Crónicas de un no ligue</p>
-      <h2>Nuestro<br><em>2026</em></h2>
-      <p>Dos personas. Un diario.</p>
+      <p class="yr-tag">crónicas de un no ligue</p>
+      <h2>tú y yo<br><em>2026</em></h2>
+      <p>desagradablemente intensos desde el día 1</p>
       <p role="alert" v-if="error">{{error}}</p>
     </section>
     <section v-else :key="current.k" class="yr-page" aria-live="polite">
       <p class="yr-tag">{{current.tag}}</p>
       <h2>{{current.title}}</h2>
       <h3 v-if="current.line">{{current.line}}</h3>
+      <div v-if="current.byline" class="yr-authors">
+        <div v-for="field in ['words','posts']" :key="field">
+          <strong>{{field==='words'?'palabras':'posts'}}</strong>
+          <div class="yr-split" aria-hidden="true"><i v-for="a in current.byline" :key="a.name" :style="{flexGrow:a[field]}"></i></div>
+          <div class="yr-pair"><span v-for="a in current.byline" :key="a.name">{{a.name}} <b>{{a[field].toLocaleString('es-ES')}}</b></span></div>
+        </div>
+      </div>
       <div v-if="current.series" class="yr-bars">
         <div v-for="(v,i) in current.series" :key="i"><small>{{v}}</small><b :style="{height:Math.max(2,v/Math.max(...current.series)*78)+'%'}"></b>{{'EFMAMJJASOND'[i]}}</div>
       </div>
@@ -144,26 +184,35 @@ onBeforeUnmount(()=>{
           <p v-if="failed">Este archivo no se pudo abrir.</p>
           <video v-else-if="current.k==='video'" :src="photo.url" muted playsinline :autoplay="!paused" controls @error="failed=true" @play="e=>{if(!e.target.muted)audio?.pause()}" @volumechange="e=>{if(!e.target.muted)audio?.pause()}"></video>
           <img v-else :src="photo.url" decoding="async" :alt="photo.caption||photo.title" @error="failed=true">
-          <figcaption>{{photo.date}} · {{photo.caption||photo.title}}</figcaption>
+          <figcaption><button type="button" class="yr-caption" @click="readPost">{{photo.date}} · {{photo.caption||photo.title}} ↗</button></figcaption>
         </figure>
         <div class="yr-reel" v-if="current.items.length>1">
-          <button type="button" @click="move(-1)" aria-label="Archivo anterior">‹</button>
+          <button type="button" @click="move(-1)" aria-label="Archivo anterior"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
           {{frame+1}} / {{current.items.length}}
-          <button type="button" @click="move(1)" aria-label="Archivo siguiente">›</button>
+          <button type="button" @click="move(1)" aria-label="Archivo siguiente"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
         </div>
       </template>
       <p class="yr-copy" v-if="current.copy">{{current.copy}}</p>
+      <button v-if="current.postId" type="button" class="yr-read" @click="readPost">{{current.link}} ↗</button>
     </section>
     <footer>
-      <button type="button" v-if="!current" class="yr-primary" :disabled="loading" @click="begin">{{loading?'Abriendo el diario…':error?'Volver a intentar':'▶  Empezar con música'}}</button>
+      <button type="button" v-if="!current" class="yr-primary" :disabled="loading" @click="begin"><svg v-if="!loading&&!error" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3l15 9-15 9z" fill="currentColor"/></svg>{{loading?'abriendo el diario…':error?'volver a intentar':'dale con música'}}</button>
       <template v-else>
-        <button type="button" @click="go(slide-1)" :disabled="!slide" aria-label="Historia anterior">←</button>
+        <button type="button" @click="go(slide-1)" :disabled="!slide" aria-label="Historia anterior"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
         <span>{{slide+1}} / {{slides.length}}</span>
-        <button type="button" v-if="current.k==='end'" class="yr-primary" @click="go(0)">Otra vez ↻</button>
-        <button type="button" v-else class="yr-primary" @click="go(slide+1)">Siguiente →</button>
+        <button type="button" v-if="current.k==='end'" class="yr-primary" @click="go(0)">otra vez ↻</button>
+        <button type="button" v-else class="yr-primary" @click="go(slide+1)">siguiente <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
       </template>
     </footer>
   </div>
+</dialog>
+<dialog v-if="active && reading" ref="reader" class="yr yr-reader" aria-label="Leer sin salir del Wrapped" @cancel.prevent="back">
+  <article>
+    <h2>{{reading.title}}</h2>
+    <p>{{reading.text}}</p>
+    <img v-for="(image,i) in reading.images" :key="i" :src="image.url" :alt="image.caption||''" loading="lazy" decoding="async">
+  </article>
+  <div class="yr-back"><button class="yr-primary" type="button" @click="back" autofocus>← volver al Wrapped</button></div>
 </dialog>
 </Teleport>
 </template>
