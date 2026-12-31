@@ -632,205 +632,217 @@
         const style = document.createElement("style")
         style.textContent = `
           html:root[data-fiesta="nuevo"] {
-            --tone:#182954; --trim:#91591a;
-            --sky:radial-gradient(ellipse at 12% 0%,#395482,transparent 58%),
-              radial-gradient(ellipse at 100% 100%,#744564,transparent 62%),#101938;
+            --tone:#66394d; --trim:#ad4864; --wash:#efdfe3; --paper:#fffcf9;
+            --sky:radial-gradient(ellipse at 2% 5%,#fce5e9,transparent 52%),
+              radial-gradient(ellipse at 99% 92%,#f9ebdc,transparent 55%),#fffefd;
           }
           html:root[data-fiesta="nuevo"] body, html:root[data-fiesta="nuevo"] .gate {
-            background:var(--sky) fixed;
+            background:var(--sky);
           }
-          html:root[data-fiesta="nuevo"] :is(.brand,.gate-card,.sidebar-card,.post-card,.post-detail):not(.post-detail--draft) {
-            background:linear-gradient(145deg,#fffdfa 48%,#f7f3ff);
-            border:1px solid #edcd91;
-            box-shadow:inset 0 0 0 4px #fffaf1,inset 0 0 0 5px #d6ab654d,0 12px 30px #090e2838;
+          html:root[data-fiesta="nuevo"] :is(.brand,.gate-card,.sidebar-card,.post-card,.post-detail):not(.post-detail--draft,.post-card--draft) {
+            background:#ffffffed;
+            border:1px solid #78394d13;
+            box-shadow:0 12px 40px #73452d0d,0 2px 6px #672d4206;
           }
           html:root[data-fiesta="nuevo"] .primary {
-            background:linear-gradient(115deg,#182854,#493d71);
-            box-shadow:inset 0 0 0 1px #e6bb77;
+            background:#983d59;
+            box-shadow:0 4px 12px #9a36511f;
           }
+          html:root[data-fiesta="nuevo"] .gate-dot { display:none }
           html:root[data-fiesta="nuevo"] .gate-card::before, html:root[data-fiesta="nuevo"] .brand::after {
             content:var(--toast);
-            white-space:pre-line;
-            padding:10px 0;
-            font:italic 600 1.15rem/1.45 Fraunces,serif;
-            background:linear-gradient(90deg,transparent,#f7dfb3a8,transparent);
-            color:#814e14;
+            font:500 .92rem/1.5 Fraunces,serif;
+            letter-spacing:.08em;
+            color:#9b5868;
           }
-          html:root[data-fiesta="nuevo"] .post-card > .date::after {
-            content:"   ✧"; color:#ac711f;
+          html:root[data-fiesta="nuevo"] .post-detail > h3 { color:var(--tone) }
+          [data-fiesta="nuevo"] :is(.gate-card,.post-card:not(.skeleton-card))::after {
+            content:""; position:absolute; pointer-events:none; z-index:2;
+            top:-15px; left:var(--drift-left,15%); height:21px;
+            width:min(var(--drift-width,90px),36%);
+            background:var(--snow-shape) center bottom / 100% 100% no-repeat;
+            filter:drop-shadow(0 2px 2px #8f91ac25);
+            transform-origin:50% 75%;
+            animation:thaw var(--melt,19s) ease-in-out var(--delay,0s) infinite;
           }
-          html:root[data-fiesta="nuevo"] .post-detail > h3 {
-            color:#233563; border-bottom:1px solid #dbb878; padding-bottom:12px;
+          [data-fiesta="nuevo"] .post-card:nth-child(3n+2)::after { display:none }
+          @media (prefers-reduced-motion:no-preference) {
+            [data-fiesta="nuevo"] body::after {
+              content:""; pointer-events:none; position:fixed; inset:-210px 0 0;
+              z-index:3; opacity:.5;
+              background:radial-gradient(circle at 12% 25%,#d1c5d6 1px,transparent 1.7px) 0 0/193px 210px,
+                radial-gradient(circle at 63% 73%,#eaccca 1.4px,transparent 2px) 0 0/265px 210px;
+              animation:flurry 13s linear infinite;
+            }
           }
-          .midnight-sky { position:fixed; inset:0; width:100%; height:100%; z-index:9999; pointer-events:none }
+          @keyframes flurry { 50% { transform:translate(6px,105px) } 100% { transform:translateY(210px) } }
+          @keyframes thaw {
+            0%,32%,100% { transform:scaleY(1) }
+            53% { transform:scaleY(.75) }
+            64% { transform:translateY(3px) scale(.93,.15); opacity:1 }
+            68%,75% { transform:translateY(6px) scale(.75,0); opacity:0 }
+          }
+          .year-intro,.year-sparks {
+            position:fixed; inset:0; width:100%; height:100%; pointer-events:none;
+            z-index:9998;
+          }
+          .year-sparks { z-index:9999 }
+          .year-intro {
+            display:grid; place-content:center; text-align:center;
+            background:radial-gradient(ellipse,#fffdfb 17%,#fff7f6 54%,#fff9f0);
+            color:#593044; animation:year-veil 4.45s both;
+          }
+          .year-intro div { animation:year-rise .8s cubic-bezier(.2,.8,.2,1) both }
+          .year-intro small {
+            display:block; font:500 15px/1.6 Fraunces,serif;
+            letter-spacing:.28em; color:#996a3b; margin:0 auto 20px;
+          }
+          .year-intro strong {
+            display:block; font:500 clamp(26px,8.5vw,76px)/1.15 Fraunces,Georgia,serif;
+            letter-spacing:-.04em;
+          }
+          .year-intro em {
+            display:block; color:#ac385a; font-size:1.36em; margin-top:.08em;
+          }
+          .year-intro span { display:inline-block; font-size:.65em; vertical-align:.1em; animation:year-heart 1.4s .5s infinite }
+          @keyframes year-veil { 0%,78% { opacity:1 } 100% { opacity:0 } }
+          @keyframes year-rise { from { opacity:0; transform:translateY(14px) } }
+          @keyframes year-heart { 15%,36% { transform:scale(1.13) } 26%,50% { transform:scale(1) } }
+          @media (prefers-reduced-motion:reduce) {
+            [data-fiesta="nuevo"] :is(.gate-card,.post-card:not(.skeleton-card))::after { animation:none }
+            .year-intro,.year-intro div,.year-intro span { animation:none }
+          }
         `
+        const profiles = [
+          "M1 15 Q7 9 23 10 C31 -1 51 0 57 8 Q72 5 78 11 Q93 10 99 15 Q82 18 62 16 Q53 22 47 16 Q14 18 1 15Z",
+          "M1 15 Q10 7 28 10 Q37 5 48 9 C60 9 63 0 76 4 Q87 5 89 12 L99 15 Q69 18 35 16 Q27 21 21 16 Z",
+          "M1 15 C8 13 13 3 26 4 Q36 3 45 10 Q60 7 68 12 Q86 8 99 15 Q90 17 74 16 Q67 20 61 16 Q27 18 1 15Z"
+        ]
+        profiles.forEach((path,index)=>{
+          const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 21" preserveAspectRatio="none"><path fill="white" stroke="#d7dfec" stroke-width=".8" d="'+path+'"/></svg>'
+          const value='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")'
+          style.textContent+='[data-fiesta="nuevo"] .post-card:nth-child(6n+'+(index+1)+'),[data-fiesta="nuevo"] .post-card:nth-child(6n+'+((index+1)%3+4)+'){--snow-shape:'+value+'}'
+          if (!index) style.textContent+='[data-fiesta="nuevo"] .gate-card{--snow-shape:'+value+'}'
+        })
+        for (let i=1;i<=13;i++) {
+          style.textContent+='[data-fiesta="nuevo"] .post-card:nth-child(13n+'+i+'){--drift-left:'+(7+i*37%52)+'%;--drift-width:'+(57+i*29%64)+'px;--melt:'+(16+i%7)+'s;--delay:-'+(i*7%16)+'s}'
+        }
         document.head.append(style)
+        document.addEventListener("pointerdown",event=>{
+          if (root.dataset.fiesta!=="nuevo" || motion.matches) return
+          const card=event.target.closest(".post-card,.gate-card")
+          if (!card) return
+          const top=event.clientY-card.getBoundingClientRect().top
+          if (top>16) return
+          const snow=card.getAnimations({subtree:true}).find(animation=>animation.animationName==="thaw")
+          if (snow) snow.currentTime=snow.effect.getTiming().delay+snow.effect.getTiming().duration*.64
+        },{passive:true})
+        let entered=false
         let dispose
         function refresh() {
-          const active = root.dataset.fiesta === "nuevo"
-          if (active) {
-            const date = new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid"}).format(new Date())
-            const year = Number(date.slice(0,4)) + Number(date.slice(5,7) === "12")
-            root.style.setProperty("--toast",'"✦  ' + year + '  ✦\\A ¡Feliz Año Nuevo!"')
-          }
-          if (!active || motion.matches || document.hidden) {
+          if (root.dataset.fiesta!=="nuevo" || document.hidden) {
             dispose?.()
-            dispose = null
-          } else if (!dispose) dispose = celebrate()
-        }
-        let entered = false
-        function celebrate() {
-          const canvas = document.createElement("canvas")
-          canvas.className = "midnight-sky"
+            dispose=null
+            return
+          }
+          if (dispose) return
+          const date=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid"}).format(new Date())
+          const year=Number(date.slice(0,4))+Number(date.slice(5,7)==="12")
+          root.style.setProperty("--toast",'"✧  '+year+'  ·  Feliz Año Nuevo  ✧"')
+          if (entered) return
+          entered=true
+          const intro=document.createElement("div")
+          intro.className="year-intro"
+          intro.innerHTML='<div><small>✧  '+year+'  ✧</small><strong>¡Feliz Año Nuevo,<em>mi amor! <span>❤️</span></em></strong></div>'
+          document.body.append(intro)
+          const canvas=document.createElement("canvas")
+          canvas.className="year-sparks"
           canvas.setAttribute("aria-hidden","true")
-          const ctx = canvas.getContext("2d")
-          if (!ctx) return
+          const ctx=canvas.getContext("2d")
+          let frame
+          const finish=()=>{
+            clearTimeout(timer)
+            cancelAnimationFrame(frame)
+            removeEventListener("resize",resize)
+            removeEventListener("pointerdown",finish)
+            removeEventListener("scroll",finish,true)
+            removeEventListener("keydown",finish)
+            intro.remove()
+            canvas.remove()
+          }
+          const timer=setTimeout(finish,4450)
+          dispose=finish
+          addEventListener("pointerdown",finish)
+          addEventListener("scroll",finish,true)
+          addEventListener("keydown",finish)
+          if (motion.matches || !ctx) return
           document.body.append(canvas)
-          const random = Math.random
-          const colors = ["#ffcf70","#ffe9b0","#ffa2b9","#9ee8ff","#c9adff"]
-          const flakes = Array.from({length:52},()=>({x:random(),y:random(),r:0.6+random()*1.8}))
-          const particles = []
-          const banks = new Map()
-          let width,height,frame,previous=0,time=0,next=0.45,dirty=true
+          let width,height
           function resize() {
-            width = innerWidth
-            height = innerHeight
-            const scale = Math.min(devicePixelRatio,1.5)
-            canvas.width = width*scale
-            canvas.height = height*scale
+            width=canvas.clientWidth
+            height=canvas.clientHeight
+            const scale=Math.min(devicePixelRatio,1.5)
+            canvas.width=width*scale
+            canvas.height=height*scale
             ctx.setTransform(scale,0,0,scale,0,0)
-            dirty = true
           }
           resize()
-          function burst(x,y,kind) {
-            const count = kind === "snow" ? 14 : kind === "paper" ? 46 : 34
-            const color = colors[Math.floor(random()*colors.length)]
-            for (let i=0;i<count && particles.length<180;i++) {
-              const angle = i*6.283/count
-              const speed = 45+random()*95
-              const paper = kind === "paper"
-              const snow = kind === "snow"
+          addEventListener("resize",resize)
+          const colors=["#d69d4b","#eac47a","#ca5276","#ed9ca8","#bb899f"]
+          const random=Math.random
+          const particles=[]
+          const shows=[[0,.17,.23],[.48,.84,.18],[1.08,.75,.79],[1.65,.12,.7],[2.25,.4,.14],[2.85,.89,.67],[3.22,.19,.3]]
+          function fire(x,y) {
+            for(let i=0;i<38;i++) {
+              const angle=i*2.4
+              const speed=(.45+random()*.55)*Math.min(width*.32,200)
               particles.push({
-                x,y,kind,angle,
-                vx:paper ? (x ? -1 : 1)*random()*width*0.66 : Math.cos(angle)*speed,
-                vy:paper ? -160-random()*350 : Math.sin(angle)*speed-(snow ? 55 : 0),
-                color:snow ? "#effaff" : paper ? colors[i%colors.length] : i%4 ? color : "#fff3c6",
-                life:paper ? 2.45 : 0.75+random()*0.55
+                x:x*width,y:y*height,
+                vx:speed*Math.cos(angle),vy:speed*Math.sin(angle),
+                color:colors[i%5],life:.72+random()*.58,angle,paper:i%3===0
               })
             }
           }
-          function measure() {
-            dirty=false
-            const visible = new Set()
-            for (const card of document.querySelectorAll(".gate-card,.brand,.post-card:not(.skeleton-card),.post-detail,.sidebar-card")) {
-              const rect = card.getBoundingClientRect()
-              if (!rect.width || rect.top<0 || rect.top>height) continue
-              visible.add(card)
-              if (!banks.has(card)) banks.set(card,[0,1].map(side=>({side,phase:random()*6,ready:-4})))
-              for (const bank of banks.get(card)) {
-                bank.size=Math.min(46,rect.width*0.16)
-                bank.base=rect.left+rect.width*(bank.side ? 0.73 : 0.25)
-                bank.y=rect.top+2
-              }
-            }
-            for (const card of banks.keys()) if (!visible.has(card)) banks.delete(card)
-          }
-          function crumble(bank) {
-            if (time-bank.ready<1) return
-            bank.ready=time
-            burst(bank.x,bank.y,"snow")
-          }
-          function touch(event) {
-            for (const pair of banks.values()) for (const bank of pair) {
-              if (Math.abs(event.clientX-bank.x)<bank.size && Math.abs(event.clientY-bank.y)<21) crumble(bank)
-            }
-          }
+          const start=performance.now()
+          let last=start
           function draw(now) {
-            frame=requestAnimationFrame(draw)
-            if (now-previous<32) return
-            const dt=Math.min(0.06,(now-previous)/1000)
-            previous=now
-            time+=dt
-            if (dirty) measure()
+            const elapsed=(now-start)/1000
+            const dt=Math.min(.05,(now-last)/1000)
+            last=now
+            while(shows.length && shows[0][0]<=elapsed) {
+              const [,x,y]=shows.shift()
+              fire(x,y)
+            }
             ctx.clearRect(0,0,width,height)
-            if (!entered && time>0.22 && document.querySelector(".vue-ready")) {
-              entered=true
-              for (const x of [0,width]) burst(x,height*0.55,"paper")
-            }
-            if (time>next) {
-              const x=width*(random()<0.5 ? 0.15 : 0.85)
-              burst(x,height*(0.07+random()*0.14),"star")
-              next=time+4+random()*3
-            }
-            ctx.fillStyle="#ffffffbd"
-            for (const f of flakes) {
-              f.y=(f.y+dt*f.r*17/height)%1
-              ctx.beginPath()
-              ctx.arc(f.x*width+10*Math.sin(time+f.x*50),f.y*height,f.r,0,7)
-              ctx.fill()
-            }
-            for (const pair of banks.values()) for (const b of pair) {
-              b.x=b.base+Math.sin(time*0.8+b.phase)*8
-              if (time-b.ready>10+b.phase) crumble(b)
-              const size=b.size*Math.min(1,(time-b.ready)/3)
-              if (size<1) continue
-              ctx.save()
-              ctx.translate(b.x,b.y)
-              ctx.scale(size/44,size/44)
-              ctx.fillStyle="#fff"
-              ctx.strokeStyle="#c7def2"
-              ctx.beginPath()
-              ctx.moveTo(-44,0)
-              ctx.quadraticCurveTo(-40,-9,-26,-7)
-              ctx.bezierCurveTo(-19,-18,2,-16,10,-8)
-              ctx.quadraticCurveTo(36,-13,44,0)
-              ctx.bezierCurveTo(28,5,21,-1,18,5)
-              ctx.bezierCurveTo(15,13,11,2,6,2)
-              ctx.quadraticCurveTo(-25,6,-44,0)
-              ctx.fill()
-              ctx.stroke()
-              ctx.restore()
-            }
-            for (let i=particles.length-1;i>=0;i--) {
+            for(let i=particles.length-1;i>=0;i--) {
               const p=particles[i]
               p.life-=dt
-              if (p.life<=0) { particles.splice(i,1); continue }
+              if(p.life<0 && !p.paper) { particles.splice(i,1); continue }
+              p.vy+=dt*(p.paper ? 175 : 70)
               p.x+=dt*p.vx
               p.y+=dt*p.vy
-              p.vy+=dt*(p.kind==="star" ? 85 : 420)
+              const center=Math.abs(p.x-width/2)<Math.min(width*.43,345) && Math.abs(p.y-height/2)<Math.min(140,height*.14)
               ctx.save()
-              ctx.globalAlpha=Math.min(1,p.life*1.6)
+              ctx.globalAlpha=Math.max(0,Math.min(1,(4.45-elapsed)*2,p.paper ? .92 : p.life*1.6))*(center ? .09 : 1)
               ctx.translate(p.x,p.y)
               ctx.fillStyle=p.color
-              if (p.kind==="star") {
+              if(p.paper) {
+                ctx.rotate(p.angle+elapsed*4)
+                ctx.fillRect(-3,-4,6*Math.cos(elapsed*6+p.angle),10)
+              } else {
                 ctx.rotate(Math.atan2(p.vy,p.vx))
                 ctx.fillRect(-10,-1,12,2)
-              } else {
-                ctx.rotate(p.angle+time*5)
-                ctx.fillRect(-3,-3,6,p.kind==="snow" ? 6 : 10*Math.cos(time*7+p.angle))
+                ctx.fillRect(4,-1.5,3,3)
               }
               ctx.restore()
             }
+            frame=requestAnimationFrame(draw)
           }
-          const invalidate=()=>{ dirty=true }
-          const observer=new MutationObserver(invalidate)
-          observer.observe(document.getElementById("app"),{childList:true,subtree:true})
-          addEventListener("resize",resize)
-          addEventListener("scroll",invalidate,true)
-          addEventListener("pointerdown",touch)
           frame=requestAnimationFrame(draw)
-          return ()=>{
-            cancelAnimationFrame(frame)
-            observer.disconnect()
-            removeEventListener("resize",resize)
-            removeEventListener("scroll",invalidate,true)
-            removeEventListener("pointerdown",touch)
-            canvas.remove()
-          }
         }
         new MutationObserver(refresh).observe(root,{attributes:true,attributeFilter:["data-fiesta"]})
         document.addEventListener("visibilitychange",refresh)
-        motion.addEventListener("change",refresh)
+        motion.addEventListener("change",()=>dispose?.())
         refresh()
       })()
     </script>
