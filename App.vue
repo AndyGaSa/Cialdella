@@ -147,7 +147,7 @@ export default { ...app, components: { PasswordField } };
             <img v-if="view === 'list'" class="brand-photo" src="assets/lirios.jpeg" alt="foto de fiona" decoding="async" />
           </div>
           <div class="brand-text">
-            <h1>CIALDELLA</h1>
+            <h1><button type="button" class="brand-home" aria-label="Cialdella, volver al inicio" @click="goList(); scrollToTop()">CIALDELLA</button></h1>
             <p>¡Hola, buenas! Aquí Fiona.</p>
           </div>
         </div>
