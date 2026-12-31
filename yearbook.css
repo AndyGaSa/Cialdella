@@ -956,22 +956,13 @@ body:has(.yr-link) .page--journal .content {
   position: absolute;
   left: var(--x);
   bottom: var(--y);
-  color: var(--rose);
-  font-weight: 820;
-  font-size: 8.5cqw;
+  color: var(--tone);
+  font-weight: 780;
+  font-size: var(--size);
   line-height: 1;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.045em;
   white-space: nowrap;
-  animation: yr-tucutu 1s cubic-bezier(0.2, 1.18, 0.4, 1) both;
-  animation-delay: calc(0.8s + var(--i) * 0.49s);
-}
-.yr-tucutus span:nth-child(3n) {
-  color: var(--lemon);
-  font-size: 10cqw;
-}
-.yr-tucutus span:nth-child(5n) {
-  color: var(--ink);
-  font-size: 9.2cqw;
+  animation: yr-tucutu 0.85s cubic-bezier(0.2, 1.3, 0.4, 1) var(--delay) both;
 }
 .yr-tucutus.paused span {
   animation-play-state: paused;
@@ -979,10 +970,13 @@ body:has(.yr-link) .page--journal .content {
 .yr[data-kind="words"] .yr-page > :not(.yr-tucutus) {
   flex-shrink: 0;
 }
-.yr[data-kind="words"] .yr-read {
-  position: relative;
-  z-index: 2;
+.yr[data-kind="words"] footer,
+.yr[data-kind="words"] header {
   background: var(--bg);
+  border-radius: 18px;
+}
+.yr[data-kind="words"] .yr-tucutus {
+  inset: 7% 0 8%;
 }
 @keyframes yr-tucutu {
   from {
@@ -1987,4 +1981,64 @@ html:root .post-grid .post-card.yr-annual .date::before {
   transform: translateY(-50%) rotate(12deg);
   filter: drop-shadow(1px 5px 4px #8130542b);
   pointer-events: none;
+}
+
+.yr:is([data-kind="food"], [data-kind="wishlist"]) .yr-page {
+  gap: clamp(7px, 1.4dvh, 14px);
+}
+.yr[data-kind="food"] h2 {
+  font-size: clamp(36px, 6.7dvh, 60px);
+}
+.yr[data-kind="food"] .yr-rows div {
+  padding: clamp(5px, 1dvh, 10px) 0;
+}
+.yr[data-kind="food"] .yr-rows strong {
+  white-space: nowrap;
+}
+.yr .yr-wish {
+  flex: none;
+  background: #fff9ef;
+  color: #481639;
+  border: 0;
+  border-radius: 18px;
+  padding: clamp(13px, 2.2dvh, 22px);
+  font-size: 0.85em;
+  box-shadow: 0 4px #4d1635;
+  margin: 0 0 7px;
+}
+.yr-wish > span {
+  display: block;
+  color: #ab3655;
+  font-size: 0.8em;
+  font-weight: 740;
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
+}
+.yr .yr-wish strong {
+  font-size: clamp(21px, 3.5dvh, 30px);
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+  margin: 8px 0;
+}
+.yr .yr-wish p {
+  font-size: 1em;
+  line-height: 1.32;
+}
+.yr .yr-wish-btn {
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: #852547;
+  color: #fff9ef;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 1em;
+}
+.yr .yr-wish-btn span {
+  font-size: 1.35em;
+}
+.yr footer span {
+  white-space: nowrap;
 }

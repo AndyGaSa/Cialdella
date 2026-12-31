@@ -141,7 +141,7 @@ export default { ...app, components: { PasswordField, Yearbook } };
   </div>
 </div>
 
-      <div class="page" v-if="gateUnlocked" :class="{ 'page--journal': view === 'list' || view === 'detail', 'page--detail': view === 'detail' }">
+      <div class="page" v-if="gateUnlocked" :class="{ 'page--wishes':fromWrapped, 'page--journal': view === 'list' || view === 'detail', 'page--detail': view === 'detail' }">
         <aside class="sidebar" v-if="!isMobile || view !== 'detail'">
         <a class="brand brand-link" :class="{ 'brand-compact': view !== 'list' && (isMobile || view !== 'detail') }" href="#" aria-label="Cialdella, volver al inicio" @click.prevent="view = 'list'; loadPosts(); scrollToTop()">
           <div class="brand-mark">
@@ -203,7 +203,7 @@ export default { ...app, components: { PasswordField, Yearbook } };
         </header>
 
         <section v-show="view === 'list'" class="post-grid">
-          <Yearbook :key="currentUserId" :user="currentUserId" :can-offer="view === 'list'" :first-page="postPage === 1" @wishlist="goWishlist" />
+          <Yearbook ref="yearbook" :key="currentUserId" :user="currentUserId" :can-offer="view === 'list'" :first-page="postPage === 1" @wishlist="goWishlist" />
           <template v-if="view === 'list'">
           <article v-if="isLoading && !posts.length" v-for="n in postsPerPage" :key="`skeleton-${n}`" class="post-card skeleton-card">
             <div class="skeleton-line short"></div>
@@ -267,10 +267,11 @@ export default { ...app, components: { PasswordField, Yearbook } };
         </section>
 
         <section v-if="view === 'restaurants'" class="restaurants-list">
-          <header class="likes-topbar restaurants-topbar">
+          <button v-if="fromWrapped" class="wish-return" type="button" @click="returnToWrapped">← Volver al Wrapped</button>
+          <header v-if="!fromWrapped" class="likes-topbar restaurants-topbar">
             <div>
               <h2><span>restaurantes</span><span>juntitos</span></h2>
-              <p class="muted">sitios a los que hemos ido juntitos jj</p>
+              <p class="muted">{{restaurantTab==='wishlist'?'sitios que nos quedan por descubrir':'sitios a los que hemos ido juntitos jj'}}</p>
             </div>
             <div class="likes-actions">
               <button class="ghost back-btn" @click="goList">
@@ -279,15 +280,21 @@ export default { ...app, components: { PasswordField, Yearbook } };
               <button v-if="restaurantTab === 'visited'" class="primary" type="button" @click="goNewRestaurant">añadir</button>
             </div>
           </header>
-          <nav class="restaurant-tabs" aria-label="Restaurantes">
+          <nav v-if="!fromWrapped" class="restaurant-tabs" aria-label="Restaurantes">
             <button type="button" class="ghost" :aria-pressed="restaurantTab === 'visited'" @click="setRestaurantTab('visited')">Visitados</button>
             <button type="button" class="ghost" :aria-pressed="restaurantTab === 'wishlist'" @click="setRestaurantTab('wishlist')">Wishlist ♡</button>
           </nav>
           <div v-if="restaurantTab === 'wishlist'" class="wishlist-panel">
+            <div class="wish-heading">
+              <div><small>FIO + ANDY &nbsp; ♡</small><h2>Nuestra wishlist</h2>
+                <p>Para cuando digamos «¿dónde cenamos?»</p>
+              </div>
+              <button v-if="wishlistAvailable" class="wish-plus" ref="wishPlus" type="button" :aria-expanded="wishEditor" :aria-label="wishEditor?'Cerrar formulario':'Añadir un sitio'" :disabled="wishlistSaving" @click="toggleWishEditor">{{wishEditor?'×':'+'}}</button>
+            </div>
             <p v-if="wishlistLoading && !wishlist.length" class="muted" role="status">Cargando wishlist…</p>
             <p v-else-if="wishlistAvailable === false" class="muted">La wishlist estará disponible cuando se active su almacenamiento.</p>
-            <form v-if="wishlistAvailable" class="wishlist-form" @submit.prevent="addWish">
-              <label>Restaurante <input v-model="wishlistForm.name" maxlength="160" required placeholder="¿Dónde vamos?" /></label>
+            <form v-if="wishlistAvailable && wishEditor" class="wishlist-form" @keydown.esc.stop.prevent="toggleWishEditor" @submit.prevent="addWish">
+              <label>Restaurante <input ref="wishName" v-model="wishlistForm.name" maxlength="160" required placeholder="¿Dónde vamos?" /></label>
               <label>Lugar <input v-model="wishlistForm.place" maxlength="240" placeholder="Ciudad o dirección" /></label>
               <label>Nota <input v-model="wishlistForm.note" maxlength="500" placeholder="Algo que queramos probar" /></label>
               <button class="primary" type="submit" :disabled="wishlistSaving || !wishlistForm.name.trim()">Añadir a wishlist</button>
@@ -299,12 +306,12 @@ export default { ...app, components: { PasswordField, Yearbook } };
                 <p v-if="item.place" class="muted">📍 {{ item.place }}</p>
                 <p v-if="item.note">{{ item.note }}</p>
                 <div v-if="item.owner === currentUserId" class="wishlist-actions">
-                  <button class="ghost mini" type="button" :disabled="wishlistSaving" @click="markWishVisited(item)">Ya hemos ido</button>
+                  <button v-if="!fromWrapped" class="ghost mini" type="button" :disabled="wishlistSaving" @click="markWishVisited(item)">Ya hemos ido</button>
                   <button class="ghost mini" type="button" :disabled="wishlistSaving" @click="removeWish(item)">Quitar</button>
                 </div>
               </article>
             </div>
-            <p v-if="wishlistAvailable && !wishlist.length && !wishlistLoading" class="muted">Aún no hay sitios pendientes. ¡Añadid el primero!</p>
+            <p v-if="wishlistAvailable && !wishlist.length && !wishlistLoading" class="muted">¿Tienes un sitio en mente? Pulsa + para guardar el primero.</p>
             <p v-if="wishlistError" class="muted" role="alert">{{ wishlistError }} <button class="ghost mini" type="button" @click="loadWishlist">Reintentar</button></p>
           </div>
           <div v-else class="restaurants-grid">

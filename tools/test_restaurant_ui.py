@@ -69,6 +69,8 @@ def page_for(browser, person, width, unavailable=False):
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None,args=['--no-sandbox'])
     a,pa=page_for(browser,'andy',1366)
+    expect(pa.locator('.wishlist-form')).to_have_count(0)
+    pa.get_by_role('button',name='Añadir un sitio').click()
     expect(pa.locator('.wishlist-form')).to_be_visible(timeout=8000)
     pa.get_by_label('Restaurante',exact=True).fill('Ramen')
     pa.get_by_role('button',name='Añadir a wishlist').click()
@@ -77,6 +79,7 @@ with sync_playwright() as pw:
     b,pb=page_for(browser,'fiona',390)
     expect(pb.locator('.wishlist-card')).to_have_count(1)
     expect(pb.get_by_role('button',name='Quitar')).to_have_count(0)
+    pb.get_by_role('button',name='Añadir un sitio').click()
     pb.get_by_label('Restaurante',exact=True).fill('Pizza')
     pb.get_by_role('button',name='Añadir a wishlist').click()
     expect(pb.locator('.wishlist-card')).to_have_count(2)

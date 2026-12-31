@@ -16,7 +16,7 @@ class Quiet(SimpleHTTPRequestHandler):
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory='_site'))
 threading.Thread(target=server.serve_forever, daemon=True).start()
 url = f'http://127.0.0.1:{server.server_port}/'
-posts = [{'id': f'fake{i:011d}', 'title': f'Entrada {i}', 'body': '<p>Historia de prueba</p>'*70,
+posts = [{'id': f'fake{i:011d}', 'title': f'Entrada {i}', 'body': '<p>Historia de prueba</p>'*70 + ('<p> A</p>' if i%2 else ''),
           'status': 'published', 'owner': 'fakeUser', 'expand':{'owner':{'person_key':'andy' if i%2 else 'fiona'}}, 'created': '2026-12-30 12:00:00.000Z'}
          for i in range(71)]
 user = {'id': 'fakeUser', 'person_key': 'fiona', 'collectionId': 'users', 'collectionName':'users'}
@@ -68,7 +68,7 @@ def exercise(browser, width, height, reduced='no-preference'):
         expect(page.locator('.year-intro')).to_have_count(0)
         expect(page.locator('.year-sparks')).to_have_count(0)
         assert not page.locator('html').get_attribute('data-newyear-revealed')
-        expect(page.locator('.yr-link')).to_have_count(0)
+        expect(page.locator('.yr-annual')).to_have_count(0)
         assert 'Feliz Año Nuevo' not in page.locator('body').inner_text()
         assert 'Feliz Año Nuevo' not in page.locator('.brand-text').evaluate('(e)=>getComputedStyle(e,"::after").content')
         assert 'Sorpresa a medianoche' in page.locator('.brand-text').evaluate('(e)=>getComputedStyle(e,"::after").content')
@@ -84,9 +84,9 @@ def exercise(browser, width, height, reduced='no-preference'):
     expect(page.locator('.year-intro')).to_have_count(0,timeout=6500)
     expect(page.locator('dialog.yr')).to_be_visible()
     page.get_by_role('button', name='Cerrar resumen').click()
-    expect(page.locator('.yr-link')).to_be_visible()
-    expect(page.locator('.yr-link')).to_contain_text('volver a ver el Wrapped')
-    cards=page.locator('.post-grid article:not(.skeleton-card)')
+    expect(page.locator('.yr-annual')).to_be_visible()
+    expect(page.locator('.yr-annual')).to_contain_text('Volver a ver nuestro año')
+    cards=page.locator('.post-grid article:not(.skeleton-card,.yr-annual)')
     expect(cards).to_have_count(size)
     expect(page.locator('.post-pagination span')).to_have_text(f'1 de {total}')
     assert requests==[(1,size)]
@@ -179,13 +179,14 @@ def exercise(browser, width, height, reduced='no-preference'):
         expect(page.locator('.festive-motion-toggle')).to_have_count(0)
         first=snapshot('.winter-flurries'); page.wait_for_timeout(350); assert first!=snapshot('.winter-flurries')
     if width==390:
-        page.locator('.yr-link').click()
+        brand.click()
+        page.locator('.yr-annual').click()
         page.locator('.yr-primary').click()
         expect(page.locator('.yr-page h2')).to_have_text(str(len(posts)))
         page.get_by_role('button',name='Pausar historias').click()
         page.locator('.yr-primary').click()
         expect(page.locator('.yr[data-kind="first"]')).to_be_visible()
-        page.locator('.yr-read').click()
+        page.get_by_role('button',name='leer tu primer post ↗').click()
         expect(page.locator('.yr-reader article h2')).to_have_text('Entrada 0')
         page.get_by_role('button',name='volver al Wrapped').click()
         expect(page.locator('.yr[data-kind="first"]')).to_be_visible()
@@ -195,11 +196,26 @@ def exercise(browser, width, height, reduced='no-preference'):
         page.locator('.yr-primary').click()
         expect(page.locator('.yr-authors .yr-pair').last).to_contain_text('Fio 36')
         expect(page.locator('.yr-authors .yr-pair').last).to_contain_text('Andy 35')
+        for _ in range(12):
+            if page.locator('.yr-wish-btn').count(): break
+            page.locator('.yr-primary').click()
+        step=page.locator('.yr footer span').inner_text()
+        page.locator('.yr-wish-btn').click()
+        expect(page.locator('.wish-plus')).to_be_visible()
+        expect(page.locator('.wishlist-form')).to_have_count(0)
+        page.locator('.wish-return').click()
+        expect(page.locator('.yr-wish-btn')).to_be_visible()
+        expect(page.locator('.yr footer span')).to_have_text(step)
+        page.locator('.yr-wish-btn').click()
+        page.go_back()
+        expect(page.locator('.yr-wish-btn')).to_be_visible()
+        expect(page.locator('.yr footer span')).to_have_text(step)
         page.clock.set_fixed_time(datetime(2027,1,2,22,59,59,tzinfo=timezone.utc))
         expect(page.locator('.yr')).to_be_visible()
         page.clock.set_fixed_time(datetime(2027,1,2,23,0,0,tzinfo=timezone.utc))
-        expect(page.locator('.yr')).to_have_count(0)
-        expect(page.locator('.yr-link')).to_have_count(0)
+        expect(page.locator('.yr')).to_be_visible()
+        page.get_by_role('button', name='Cerrar resumen').click()
+        expect(page.locator('.yr-annual')).to_be_visible()
     assert not errors, errors
     print(f'{width}x{height} {reduced}: paging, geometry, animation, footer passed',flush=True)
     context.close()

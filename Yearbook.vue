@@ -27,12 +27,36 @@ function photoLoaded(event){
   schedule();
 }
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+// Stagger the first few words, then fill the remaining gaps from the bottom up.
+const confetti=ref([]);
+function scatterWords(){
+  const between=(lo,hi)=>lo+Math.random()*(hi-lo);
+  const pieces=[];
+  for(let row=0;row<28;row++){
+    const count=row<4?4:6;
+    const slots=Array.from({length:count},(_,i)=>i);
+    while(slots.length){
+      const col=slots.splice(Math.floor(Math.random()*slots.length),1)[0];
+      const i=pieces.length;
+      pieces.push({
+        "--x":((col+between(.18,.82))/count*100)+"%",
+        "--y":(row+between(.1,1.2))*3.56+"%",
+        "--r":between(-27,27)+"deg",
+        "--size":between(3.6,8.2)+"cqw",
+        "--delay":(.7+Math.min(i,16)*.85+Math.max(0,i-16)*.36+between(0,.3))+"s",
+        "--tone":["var(--rose)","var(--lemon)","var(--ink)","#acf4bd"][Math.floor(Math.random()*4)]
+      });
+    }
+  }
+  return pieces;
+}
 const typedMs=ref(0);
 let typeTimer=null;
 const typed=computed(()=>current.value?.k==="mood"?typedRows(current.value.rows,typedMs.value):[]);
 function stopTyping(){clearInterval(typeTimer);typeTimer=null;}
 watch(current,(slideNow)=>{
   stopTyping();typedMs.value=0;
+  confetti.value=slideNow?.k==="words"?scatterWords():[];
   if(slideNow?.k!=="mood")return;
   if(reduced.matches){typedMs.value=typedDuration(slideNow.rows);return;}
   const start=Date.now();
@@ -112,9 +136,11 @@ function tick(){
   if(!testMode())try {if(localStorage.getItem(introKey)){replay.value=true;return;}} catch {}
   nextTick(open);
 }
+let resumeSong=false;
 function open(){
   if(!eligible()||!modal.value||modal.value.open)return;
   modal.value.showModal();shown.value=true;
+  if(resumeSong){resumeSong=false;audio.value?.play().catch(()=>{});}
   const portrait=new Image();
   portrait.src="assets/carlota-2026.jpg";
   loadAudio();
@@ -133,11 +159,13 @@ function close(){
 function goWishlist(){
   // Excursion to the real wishlist section: keep slides/slide so
   // "volver al Wrapped" returns to this exact slide.
+  resumeSong=!!audio.value&&!audio.value.paused;
   clearTimeout(timer);audio.value?.pause();
   reader.value?.close();reading.value=null;
   modal.value?.close();shown.value=false;replay.value=true;
   emit("wishlist");
 }
+defineExpose({open});
 function readPost(id){
   const article=posts.get(typeof id==="string"?id:photo.value?.postId||current.value?.postId);
   if(!article || !eligible())return;
@@ -264,9 +292,6 @@ onBeforeUnmount(()=>{
   <img class="yr-orchid" src="assets/orquidea-2026.png" alt="" width="84" height="84">
 </article>
 <Teleport to="body">
-<button class="yr-link" type="button" v-if="active && !shown && !canOffer && slides.length" @click="open">
-  <span aria-hidden="true">✳</span><b>{{replay?"volver a ver el Wrapped":"ver mi Wrapped"}}</b><span aria-hidden="true">↗</span>
-</button>
 <dialog v-if="active" class="yr" ref="modal" aria-label="Nuestro 2026" @cancel.prevent="close"
   @keydown.left.prevent="photo?move(-1):go(slide-1)" @keydown.right.prevent="photo?move(1):go(slide+1)"
   @touchstart.passive="down=$event.touches[0]" @touchend.passive="swipe"
@@ -296,7 +321,7 @@ onBeforeUnmount(()=>{
           <figcaption>Carlota Cosials · COSIALS ↗</figcaption>
         </a>
       </figure>
-      <div v-if="current.k==='words'" class="yr-tucutus" :class="{paused}" aria-hidden="true"><span v-for="(_,i) in 96" :key="i" :style="{'--i':i,'--x':((i*3+Math.floor(i/4))%4)*25+12.5+'%','--y':Math.floor(i/4)*4.25+2+'%','--r':((i*13)%25-12)+'deg'}">tucutú</span></div>
+
       <div v-if="current.k==='cry'" class="yr-scribble" aria-hidden="true">
         <span>999</span>
         <svg viewBox="0 0 196 88" class="yr-ink">
@@ -362,12 +387,11 @@ onBeforeUnmount(()=>{
           <button type="button" @click="move(1)" aria-label="Archivo siguiente"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
         </div>
       </template>
-      <div v-if="current.wishRows" class="yr-wish">
-        <strong>hoy he añadido una sección nueva ♡ wishlist, donde queremos ir</strong>
-        <div v-for="([label,n],i) in current.wishRows" :key="i"><b>{{label}}</b><span>{{n}}</span></div>
-        <p v-if="current.wishRows.length">he añadido uno q te va a encantar 🙈</p>
-        <p v-else>aún por añadir, en 2027</p>
-        <button type="button" class="yr-wish-btn" @click="goWishlist">ver la wishlist ♡</button>
+      <div v-if="current.k==='food'||current.k==='wishlist'" class="yr-wish">
+        <span>♡ &nbsp; para nuestra próxima cita</span>
+        <strong>¿y si elegimos juntos<br>el siguiente?</strong>
+        <p>{{current.hasWishes?"Te he guardado una sorpresa en nuestra wishlist.":"He hecho una wishlist para los sitios que queremos probar."}}</p>
+        <button type="button" class="yr-wish-btn" @click="goWishlist">Descubrir la wishlist <span aria-hidden="true">↗</span></button>
       </div>
       <p class="yr-copy" v-if="current.copy">{{current.copy}}</p>
       <div v-if="current.links" class="yr-reads">
@@ -376,6 +400,7 @@ onBeforeUnmount(()=>{
       </div>
       <button v-else-if="current.postId" type="button" class="yr-read" @click="readPost">{{current.link}} ↗</button>
     </section>
+      <div v-if="current?.k==='words'" class="yr-tucutus" :class="{paused}" aria-hidden="true"><span v-for="(piece,i) in confetti" :key="i" :style="piece">tucutú</span></div>
     <footer>
       <button type="button" v-if="!current" class="yr-primary" :disabled="loading" @click="begin"><svg v-if="!loading&&!error" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3l15 9-15 9z" fill="currentColor"/></svg>{{loading?'abriendo el diario…':error?'volver a intentar':'dale con música'}}</button>
       <template v-else>

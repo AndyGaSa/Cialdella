@@ -261,18 +261,13 @@ export function buildStories({ posts, visits, likes, wishlist = [] }, strip = pl
       tag: "restaurantes juntitos",
       title: "¿volvemos?",
       rows: dinners.slice(0, 3).map((d) => [d.name, d.score + " / 5"]),
-      copy: "hay que añadir más 🙈",
-      // Wishlist rides along small on the same slide, no slide of its own.
-      wishRows: wishlist.map((w) => [w.name, w.place || w.note || "pendiente"]),
+      hasWishes: wishlist.length > 0,
     },
     !dinners.length && {
       k: "wishlist",
-      tag: "y en 2027…",
-      title: "wishlist ♡",
-      rows: wishlist.length
-        ? wishlist.map((w) => [w.name, w.place || w.note || "pendiente"])
-        : [["aún por añadir", "2027"]],
-      copy: wishlist.length ? "he añadido uno q te va a encantar" : "sitios a los q tenemos q ir juntitos",
+      tag: "restaurantes juntitos",
+      title: "¿dónde vamos?",
+      hasWishes: wishlist.length > 0,
     },
     loved.length && {
       k: "likes",

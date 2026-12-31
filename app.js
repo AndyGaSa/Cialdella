@@ -55,6 +55,8 @@ export default {
       restaurantTab: "visited",
       wishToVisit: null,
       wishlist: [],
+      wishEditor: false,
+      fromWrapped: false,
       wishlistRequest: 0,
       wishlistLoading: false,
       wishlistAvailable: null,
@@ -149,6 +151,7 @@ export default {
     this.startRecoveryFromUrl();
     // A reset link opened in an already-loaded tab only changes the hash,
     // so also listen for it (fresh-page load is handled above).
+    window.addEventListener("popstate", this.onWishBack);
     window.addEventListener("hashchange", this.startRecoveryFromUrl);
     if (!this.recoveryMode) {
       this.isRestoringSession = Boolean(knownUser);
@@ -192,7 +195,11 @@ export default {
         this.initializeApp();
       }
     },
-    view() {
+    view(next) {
+      if (next !== "restaurants") {
+        this.wishEditor = false;
+        this.fromWrapped = false;
+      }
       this.scrollToTop();
     },
   },
@@ -201,6 +208,7 @@ export default {
       this.mediaQuery.removeEventListener("change", this.handleMediaChange);
     }
     window.removeEventListener("keydown", this.handleKeydown);
+    window.removeEventListener("popstate", this.onWishBack);
     window.removeEventListener("hashchange", this.startRecoveryFromUrl);
   },
   methods: {
@@ -282,6 +290,8 @@ export default {
         this.restaurantCountRequest++;
         this.restaurantsRequest++;
         this.wishlistRequest++;
+        this.fromWrapped = false;
+        this.wishEditor = false;
         this.wishlist = [];
         this.wishlistAvailable = null;
         this.wishlistForm = { name: "", place: "", note: "" };
@@ -844,7 +854,13 @@ export default {
         if (request === this.wishlistRequest) this.wishlistLoading = false;
       }
     },
+    toggleWishEditor() {
+      if (this.wishlistSaving) return;
+      this.wishEditor = !this.wishEditor;
+      this.$nextTick(() => (this.wishEditor ? this.$refs.wishName : this.$refs.wishPlus)?.focus());
+    },
     async setRestaurantTab(tab) {
+      this.wishEditor = false;
       this.restaurantTab = tab;
       if (tab === "wishlist") await this.loadWishlist();
       else await this.loadRestaurants();
@@ -858,6 +874,7 @@ export default {
         await backend.addRestaurantWish(this.wishlistForm);
         if (!this.gateUnlocked || this.currentUserId !== userId) return;
         this.wishlistForm = { name: "", place: "", note: "" };
+        this.wishEditor = false;
         await this.loadWishlist();
       } catch (error) {
         if (this.currentUserId === userId) this.wishlistError = "No pude guardar el sitio. " + error.message;
@@ -935,7 +952,21 @@ export default {
       this.view = "likes";
       await this.loadLikes(person);
     },
+    onWishBack() {
+      if (this.fromWrapped) this.returnToWrapped();
+    },
+    returnToWrapped() {
+      if (!this.fromWrapped) return;
+      this.fromWrapped = false;
+      this.wishEditor = false;
+      this.view = "list";
+      this.$refs.yearbook?.open();
+      if (window.history.state?.wrappedWishlist) window.history.back();
+    },
     async goWishlist() {
+      if (!window.history.state?.wrappedWishlist) window.history.pushState({ wrappedWishlist: true }, "");
+      this.fromWrapped = true;
+      this.wishEditor = false;
       this.view = "restaurants";
       this.restaurantTab = "wishlist";
       await this.loadWishlist();
@@ -1126,6 +1157,12 @@ export default {
       link.remove();
     },
     handleKeydown(event) {
+      if (event.key === "Escape" && this.fromWrapped && !this.lightbox.open) {
+        event.preventDefault();
+        if (this.wishEditor) this.toggleWishEditor();
+        else this.returnToWrapped();
+        return;
+      }
       if (event.key === "Escape" && this.lightbox.open) {
         this.closeLightbox();
       }
