@@ -806,3 +806,27 @@ body:has(.yr-link) .page--journal .content {
   font-size: 20px;
   cursor: pointer;
 }
+
+.yr-postit {
+  align-self: flex-end;
+  width: 132px;
+  padding: 12px 12px 16px;
+  background: #ffe45e;
+  color: #4a3800;
+  font-size: 0.82em;
+  font-weight: 650;
+  line-height: 1.25;
+  transform: rotate(4deg);
+  box-shadow: 3px 4px 0 #00000033;
+  position: relative;
+}
+.yr-postit::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 52px;
+  height: 16px;
+  transform: translateX(-50%) rotate(-2deg);
+  background: #ffffff88;
+}
