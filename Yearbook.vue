@@ -295,7 +295,7 @@ onBeforeUnmount(()=>{
       <template v-else>
         <button type="button" @click="go(slide-1)" :disabled="!slide" aria-label="Historia anterior"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
         <span>{{slide+1}} / {{slides.length}}</span>
-        <button type="button" v-if="current.k==='end'" class="yr-primary" @click="again">dale con música otra vez ↻</button>
+        <button type="button" v-if="current.k==='end'" class="yr-primary" @click="again">dale con música otra vez?</button>
         <button type="button" v-else class="yr-primary" @click="go(slide+1)">siguiente <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
       </template>
     </footer>

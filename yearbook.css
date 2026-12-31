@@ -1569,3 +1569,38 @@ body:has(.yr-link) .page--journal .content {
 .yr[data-kind="song"] .yr-page {
   overflow: hidden;
 }
+
+/* Likes slide: wider post-it, kept inside the right edge (rotation overflow). */
+.yr[data-kind="likes"] .yr-page {
+  overflow-x: hidden;
+}
+.yr[data-kind="likes"] .yr-postit {
+  width: min(56vw, 205px);
+  box-sizing: border-box;
+  margin-right: 12px;
+  font-size: 0.88em;
+}
+.yr[data-kind="likes"] .yr-rows {
+  box-sizing: border-box;
+}
+.yr[data-kind="likes"] .yr-rows strong {
+  flex: none;
+}
+
+/* Last slide: much bigger text, space rebalanced to fit. */
+.yr[data-kind="end"] .yr-page {
+  gap: clamp(5px, 1dvh, 10px);
+  overflow: hidden;
+}
+.yr[data-kind="end"] h2 {
+  font-size: clamp(40px, min(11.5vw, 6.6dvh), 66px);
+  line-height: 1;
+}
+.yr[data-kind="end"] .yr-copy {
+  font-size: 1.12em;
+  line-height: 1.42;
+  max-width: 38ch;
+}
+.yr[data-kind="end"] .yr-shell:before {
+  font-size: min(38vw, 20dvh);
+}
