@@ -1,5 +1,5 @@
 // Private renditions are separate from the attachments shown in the editor.
-const wrappedVariant = /^wrapped26_([a-z0-9]{15})_(mov|tik)_[a-z0-9]+\.(mp4|webm)$/i;
+const wrappedVariant = /^wrapped26_([a-z0-9]{15})_(mov|tik|mp4)_[a-z0-9]+\.(mp4|webm)$/i;
 import PocketBase from "pocketbase";
 
 // Production PocketBase origin (cutover 2026-12-29). Caddy routes only
@@ -378,6 +378,8 @@ export function createBackend(pb) {
             for (const media of post.media) {
               if (media.type === "video" && /\.mov$/i.test(media.path))
                 media.sources = variants.get(p.id + ":mov");
+              if (media.type === "video" && /\.mp4$/i.test(media.path) && variants.has(p.id + ":mp4"))
+                media.sources = { mp4: media.url, ...variants.get(p.id + ":mp4") };
             }
             post.media = post.media.filter(
               (m) => m.url && ((m.path && m.url !== m.external_url) || m.type === "video"),

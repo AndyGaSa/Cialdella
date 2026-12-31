@@ -474,3 +474,27 @@ test("Yearbook: Fiona always, Andy only in preview, others never", async () => {
   pb.authStore.record = { id: "archive00000001", person_key: "archive" };
   await expect(api.yearbook(true)).rejects.toThrow("Sesión caducada");
 });
+
+test("Yearbook keeps the original protected MP4 and adds its WebM alternative without adding a story", async () => {
+  const id = "abcdefghijklmno";
+  const file = "wrapped26_" + id + "_mp4_1234567890.webm";
+  const pb = fakePocketBase({
+    posts: [
+      {
+        id,
+        collectionName: "posts",
+        status: "published",
+        media_files: ["video.mp4"],
+        media: [{ type: "video", file: "video.mp4" }],
+      },
+      { id: "other", collectionName: "posts", status: "published", media_files: [file], media: [] },
+    ],
+    restaurants: [],
+    likes: [],
+  });
+  const { posts } = await createBackend(pb).yearbook(true);
+  const clip = posts.find((p) => p.id === id).media[0];
+  expect(clip.sources.mp4).toBe(clip.url);
+  expect(clip.sources.webm).toContain(file);
+  expect(posts.find((p) => p.id === "other").media).toHaveLength(0);
+});
