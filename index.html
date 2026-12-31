@@ -375,24 +375,24 @@
         const motion = matchMedia("(prefers-reduced-motion: reduce)")
         const style = document.createElement("style")
         style.textContent = `
-          html[data-fiesta="nuevo"] {
+          html:root[data-fiesta="nuevo"] {
             --tone:#182954; --trim:#91591a;
             --sky:radial-gradient(ellipse at 12% 0%,#395482,transparent 58%),
               radial-gradient(ellipse at 100% 100%,#744564,transparent 62%),#101938;
           }
-          html[data-fiesta="nuevo"] body, html[data-fiesta="nuevo"] .gate {
+          html:root[data-fiesta="nuevo"] body, html:root[data-fiesta="nuevo"] .gate {
             background:var(--sky) fixed;
           }
-          html[data-fiesta="nuevo"] :is(.brand,.gate-card,.sidebar-card,.post-card,.post-detail):not(.post-detail--draft) {
+          html:root[data-fiesta="nuevo"] :is(.brand,.gate-card,.sidebar-card,.post-card,.post-detail):not(.post-detail--draft) {
             background:linear-gradient(145deg,#fffdfa 48%,#f7f3ff);
             border:1px solid #edcd91;
             box-shadow:inset 0 0 0 4px #fffaf1,inset 0 0 0 5px #d6ab654d,0 12px 30px #090e2838;
           }
-          html[data-fiesta="nuevo"] .primary {
+          html:root[data-fiesta="nuevo"] .primary {
             background:linear-gradient(115deg,#182854,#493d71);
             box-shadow:inset 0 0 0 1px #e6bb77;
           }
-          html[data-fiesta="nuevo"] .gate-card::before, html[data-fiesta="nuevo"] .brand::after {
+          html:root[data-fiesta="nuevo"] .gate-card::before, html:root[data-fiesta="nuevo"] .brand::after {
             content:var(--toast);
             white-space:pre-line;
             padding:10px 0;
@@ -400,10 +400,10 @@
             background:linear-gradient(90deg,transparent,#f7dfb3a8,transparent);
             color:#814e14;
           }
-          html[data-fiesta="nuevo"] .post-card > .date::after {
+          html:root[data-fiesta="nuevo"] .post-card > .date::after {
             content:"   ✧"; color:#ac711f;
           }
-          html[data-fiesta="nuevo"] .post-detail > h3 {
+          html:root[data-fiesta="nuevo"] .post-detail > h3 {
             color:#233563; border-bottom:1px solid #dbb878; padding-bottom:12px;
           }
           .midnight-sky { position:fixed; inset:0; width:100%; height:100%; z-index:9999; pointer-events:none }
