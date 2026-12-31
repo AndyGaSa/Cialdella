@@ -272,7 +272,7 @@ export function buildStories({ posts, visits, likes, wishlist = [] }, strip = pl
       tag: "y eso q era un no ligue",
       title: "me sigues gustando mucho, mucho, mucho",
       line: "infinito. te quiero mucho mi amor ❤️",
-      copy: "pronto nos veremos, de hecho en horas. estoy deseando abrazarte. hay muchas cosas q podría escribirte por aquí, pero quiero decírtelas en persona. y otras muchas q tú y yo sabemos sin necesidad de decirnoslas. te quiero mi amor. espero q este sea el primer Wrapped de muchos y q las crónicas de un no ligue sigan extendiéndose hasta… q se nos acabe el blog (no va a pasar)",
+      copy: "pronto nos veremos, de hecho en horas. estoy deseando abrazarte. hay muchas cosas q podría escribirte por aquí, pero quiero decírtelas en persona. y otras muchas q tú y yo sabemos sin necesidad de decirnoslas. te quiero mi amor. espero q este sea el primer Wrapped y el primer año de muchos: estoy muy contento de haberte conocido. y q las crónicas de un no ligue sigan extendiéndose hasta… q se nos acabe el blog (no va a pasar)",
     },
   ];
   return result.filter(Boolean);
