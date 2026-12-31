@@ -1604,3 +1604,32 @@ body:has(.yr-link) .page--journal .content {
 .yr[data-kind="end"] .yr-shell:before {
   font-size: min(38vw, 20dvh);
 }
+
+/* Videos: first plays inline; the rest link to the post, never an error. */
+.yr .yr-video-link {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 10px;
+  width: 100%;
+  height: min(34dvh, 340px);
+  border: 0;
+  background: #25122a;
+  color: var(--lemon);
+  text-align: center;
+  padding: 20px;
+  box-sizing: border-box;
+}
+.yr .yr-video-link span {
+  font-size: 44px;
+  line-height: 1;
+}
+.yr .yr-video-link b {
+  font-size: 1.05em;
+  overflow-wrap: anywhere;
+}
+.yr .yr-video-link small {
+  color: #fff;
+  font-size: 0.85em;
+  font-weight: 650;
+}

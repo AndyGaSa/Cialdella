@@ -264,7 +264,7 @@ onBeforeUnmount(()=>{
       <p v-if="current.k==='song'" class="yr-song-note">quizás me he saltado alguna 🙈</p>
       <template v-if="photo">
         <figure :key="frame">
-          <p v-if="failed">Este archivo no se pudo abrir. <button type="button" class="yr-caption" @click="readPost">verlo en el post ↗</button></p>
+          <button v-if="failed || (current.k==='video' && frame>0)" type="button" class="yr-video-link" @click="readPost"><span aria-hidden="true">▶</span><b>{{photo.caption||photo.title}}</b><small>verlo en el post ↗</small></button>
           <p v-else-if="photo.tiktok && !tiktokSrc" class="yr-loading">cargando vídeo…</p>
           <video v-else-if="current.k==='video'" :src="photo.tiktok?tiktokSrc:photo.url" muted playsinline controls preload="auto" @error="videoError" @loadeddata="failed=false" @play="e=>{if(!e.target.muted)audio?.pause()}" @volumechange="e=>{if(!e.target.muted)audio?.pause()}"></video>
           <img v-else :src="photo.url" decoding="async" :alt="photo.caption||photo.title" @error="failed=true">
