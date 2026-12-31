@@ -217,6 +217,9 @@ body:has(.yr[open]) {
 }
 .yr-cover {
   margin-top: auto;
+  /* The disc hangs above the cover section; the generic section scroll
+     (overflow-y:auto) would clip it. Cover never scrolls. */
+  overflow: visible;
   --disc: min(89vw, 42dvh, 380px);
   padding-top: clamp(130px, 30dvh, 290px);
   margin-bottom: 3vh;
