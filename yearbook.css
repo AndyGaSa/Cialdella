@@ -1453,11 +1453,26 @@ body:has(.yr-link) .page--journal .content {
 }
 .yr[data-kind="first"] .yr-cosials {
   width: min(40vw, 168px);
-  top: 2px;
-  right: 0;
+  /* Inset so the rotated torn corners and drop shadow are never cut by
+     the slide edge; the notebook paper stays behind every text. */
+  top: 8px;
+  right: 10px;
   z-index: 0;
+  /* Extra paper below the caption so both caption lines sit fully above
+     the torn bottom edge, nothing clipped. */
+  padding-bottom: 24px;
 }
-.yr[data-kind="first"] :is(.yr-tag, h2, .yr-copy) {
+.yr[data-kind="first"] .yr-cosials figcaption {
+  line-height: 1.35;
+  /* Undo the generic photo-caption rules (fixed 1.5em height + hidden
+     overflow + nowrap ellipsis) that clipped this caption's second line. */
+  height: auto;
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+  animation: none;
+}
+.yr[data-kind="first"] :is(.yr-tag, h2, .yr-copy, .yr-reads) {
   position: relative;
   z-index: 1;
 }
