@@ -160,9 +160,8 @@ function schedule(){
 }
 function again(){
   // Back to slide zero: the cover ("tú y yo wrapped"), not slide one.
+  // The song keeps playing; restarting the Wrapped never stops it.
   clearTimeout(timer);
-  audio.value?.pause();
-  if(audio.value)audio.value.currentTime=0;
   slide.value=-1;frame.value=0;failed.value=false;error.value="";
 }
 function go(i){

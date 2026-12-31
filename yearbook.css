@@ -1826,3 +1826,63 @@ body:has(.yr-link) .page--journal .content {
   flex: none;
   white-space: nowrap;
 }
+
+/* --- Round: readable song disclaimer / photo flip --- */
+/* Disclaimer was berry text on the berry song background: unreadable.
+   White pill, dark red text, still tiny. */
+.yr .yr-song-note {
+  display: inline-block;
+  justify-self: center;
+  color: #8f0f38;
+  background: #fff;
+  font-size: 0.8em;
+  font-weight: 750;
+  padding: 4px 12px;
+  border-radius: 999px;
+  box-shadow: 3px 3px rgba(37, 18, 42, 0.55);
+  margin-top: 6px;
+}
+
+/* Prado photos: the frame stays put; the photo itself flips in with a
+   3D turn (perspective on the figure), landing flat. Caption rises. */
+.yr[data-kind="photo"] figure {
+  perspective: 900px;
+}
+.yr[data-kind="photo"] figure img.yr-photo-img {
+  transform-origin: 50% 50%;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+  animation: yr-photo-flip 0.72s cubic-bezier(0.22, 0.9, 0.3, 1.12) both;
+}
+@keyframes yr-photo-flip {
+  0% {
+    opacity: 0;
+    transform: rotateY(-82deg) rotate(-2deg) scale(0.92);
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: rotateY(0deg) rotate(0deg) scale(1);
+  }
+}
+.yr[data-kind="photo"] figure figcaption {
+  animation: yr-caption-rise 0.72s cubic-bezier(0.22, 0.9, 0.3, 1) both;
+}
+@keyframes yr-caption-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yr[data-kind="photo"] figure img.yr-photo-img,
+  .yr[data-kind="photo"] figure figcaption {
+    animation: none;
+  }
+}
