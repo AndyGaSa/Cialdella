@@ -227,7 +227,7 @@ onBeforeUnmount(()=>{
       <h2>{{current.title}}<span v-if="current.k==='words'" class="yr-chulita">chulita 😏</span></h2>
       <h3 v-if="current.line">{{current.line}}</h3>
       <div v-if="current.k==='chart'" class="yr-tape-note" aria-hidden="true">a ver si escribimos un poquito más 🙈</div>
-      <div v-if="current.k==='likes'" class="yr-postit" aria-hidden="true">otra sección q está cogiendo polvo!! 😤🤐</div>
+      <div v-if="current.k==='likes'" class="yr-postit" aria-hidden="true">otra sección q está cogiendo polvo!! 😤🤐<br>hay que añadir más 👼<br><small>postdata: Fiona, cada vez me gusta más</small></div>
       <div v-if="current.byline" class="yr-authors">
         <div v-for="field in ['words','posts']" :key="field">
           <strong>{{field==='words'?'palabras':'posts'}}</strong>
