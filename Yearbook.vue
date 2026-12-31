@@ -246,7 +246,7 @@ onBeforeUnmount(()=>{
         <button type="button" class="yr-spotify-play" @click="sound" :aria-label="playing?'Pausar música':'Reproducir música'">{{playing?'❚❚':'▶'}}</button>
       </div>
       <div v-if="current.rows" class="yr-rows" :class="{'yr-topwords':current.k==='mood'}">
-        <div v-for="([label,n],i) in current.rows" :key="i" :style="{'--i':i}"><small>0{{i+1}}</small><b>{{label}}</b><strong>{{n}}</strong></div>
+        <div v-for="([label,n],i) in current.rows" :key="i" :style="{'--i':i,'--len':label.length}"><small>0{{i+1}}</small><b v-if="current.k==='mood'" :aria-label="label"><span v-for="(ch,j) in label" :key="j" aria-hidden="true" :style="{'--j':j}">{{ch}}</span></b><b v-else>{{label}}</b><strong>{{n}}</strong></div>
       </div>
       <template v-if="photo">
         <figure :key="frame">

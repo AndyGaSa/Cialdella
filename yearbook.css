@@ -1171,11 +1171,26 @@ body:has(.yr-link) .page--journal .content {
   font-size: min(46vw, 24dvh);
 }
 
-/* Top words: appear one after another, each in its own colour. */
+/* Top words: typed letter by letter, slowly, each in its own colour. */
 .yr-topwords > div {
   opacity: 0;
-  animation: yr-topword 0.55s cubic-bezier(0.2, 1.35, 0.4, 1) both;
-  animation-delay: calc(0.25s + var(--i) * 0.45s);
+  animation: yr-topword 0.4s ease-out both;
+  animation-delay: calc(0.3s + var(--i) * 1.6s);
+}
+.yr-topwords b span {
+  opacity: 0;
+  animation: yr-type 0.01s steps(1) both;
+  animation-delay: calc(0.45s + var(--i) * 1.6s + var(--j) * 0.16s);
+}
+.yr-topwords strong {
+  opacity: 0;
+  animation: yr-topword 0.4s ease-out both;
+  animation-delay: calc(0.6s + var(--i) * 1.6s + var(--len) * 0.16s);
+}
+@keyframes yr-type {
+  to {
+    opacity: 1;
+  }
 }
 .yr-topwords b {
   font-size: 1.35em;
@@ -1211,7 +1226,9 @@ body:has(.yr-link) .page--journal .content {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .yr-topwords > div {
+  .yr-topwords > div,
+  .yr-topwords b span,
+  .yr-topwords strong {
     animation: none;
     opacity: 1;
   }
