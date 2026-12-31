@@ -1964,14 +1964,15 @@ body:has(.yr-link) .page--journal .content {
 }
 
 html:root .post-grid .post-card.yr-annual {
-  background: linear-gradient(120deg, #f8e6f3, #f1dcf8);
+  background: linear-gradient(120deg, #fce7f1, #e7cff8) !important;
   border: 1px solid #e4bfdc;
   color: #652148;
   padding-right: 80px;
 }
+html:root .post-grid .post-card.yr-annual::before,
 html:root .post-grid .post-card.yr-annual::after,
 html:root .post-grid .post-card.yr-annual .date::before {
-  content: none;
+  content: none !important;
 }
 .yr-annual .excerpt,
 .yr-annual .date {
