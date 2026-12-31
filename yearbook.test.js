@@ -65,7 +65,9 @@ test("Quotes and laughter come verbatim from shared entries, with links back", (
   expect(find("laugh").title).toBe("JAJAJAJAJAJA");
   expect(find("laugh").postId).toBe("p1");
   expect(find("cry").title).toBe("innumerables");
-  expect(find("mood").rows[0]).toEqual(["quiero", 3]);
+  const moodRows = find("mood").rows;
+  expect(moodRows.at(-1)).toEqual(["quiero", 3]); // most used last, at the bottom
+  expect(moodRows.map((r) => r[1])).toEqual(moodRows.map((r) => r[1]).sort((a, b) => a - b));
 });
 test("Count authors by final A: with A Andy, without A Fiona", () => {
   const posts = [

@@ -1437,3 +1437,45 @@ body:has(.yr-link) .page--journal .content {
   justify-content: center;
   text-align: center;
 }
+
+/* Carlota slide: everything fits, no vertical scroll. Medium-small text,
+   next/back footer buttons at ~70%. */
+.yr[data-kind="first"] .yr-page {
+  padding-top: clamp(92px, 16dvh, 140px);
+  overflow: hidden;
+  gap: clamp(6px, 1.2dvh, 12px);
+}
+.yr[data-kind="first"] .yr-cosials {
+  width: min(40vw, 168px);
+}
+.yr[data-kind="first"] h2 {
+  font-size: clamp(22px, min(7.6vw, 4.3dvh), 37px);
+  line-height: 1.12;
+}
+.yr[data-kind="first"] .yr-copy {
+  font-size: 0.9em;
+}
+.yr[data-kind="first"] .yr-reads {
+  padding-top: 1.6dvh;
+  gap: 8px;
+}
+.yr[data-kind="first"] .yr-love {
+  font-size: 1em;
+  padding: 8px 13px;
+  margin-bottom: 20px;
+}
+.yr[data-kind="first"] .yr-read {
+  font-size: 0.8em;
+  padding: 6px 12px;
+  min-height: 38px;
+}
+.yr[data-kind="first"] footer .yr-primary {
+  min-width: min(162px, 42vw);
+  min-height: 38px;
+  padding: 0 15px;
+  font-size: 0.85em;
+}
+.yr[data-kind="first"] footer button:not(.yr-primary) {
+  min-width: 36px;
+  min-height: 38px;
+}

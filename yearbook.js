@@ -210,7 +210,8 @@ export function buildStories({ posts, visits, likes, wishlist = [] }, strip = pl
       k: "mood",
       tag: "palabras que más hemos usado",
       title: "muy de nosotros",
-      rows: top.map((t) => [t.label, t.n]),
+      // Least used first, most used last at the bottom (typing builds up to it).
+      rows: [...top].reverse().map((t) => [t.label, t.n]),
     },
     {
       k: "cry",
