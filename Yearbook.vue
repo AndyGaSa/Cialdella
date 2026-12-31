@@ -53,14 +53,13 @@ const confetti=ref([]);
 function scatterWords(){
   const between=(lo,hi)=>lo+Math.random()*(hi-lo);
   const pieces=[];
-  // Keep the opening in individual cells below the copy. Only the later
-  // surprise layer is allowed to spill over the text.
-  for(let i=0;i<12;i++){
+  // Grow a tight cluster around the first pair before filling the screen.
+  const sizes=[7.8,5.9,6.4,8,5.5,5.1,6.5,5.2,6.9,6.8,5.8,7.4];
+  for(const [i,size] of sizes.entries()){
     pieces.push({
-      gridRow:4-Math.floor(i/3),gridColumn:[2,1,3,3,2,1,1,3,2,2,3,1][i],
-      "--r":between(-11,11)+"deg",
-      "--size":between(4.7,7.5)+"cqw",
-      "--delay":(.55+i*1.05+between(0,.16))+"s",
+      "--r":between(-7,7)+"deg",
+      "--size":size+between(-.4,.4),
+      "--delay":(.45+i*.85+between(0,.16))+"s",
       "--tone":["var(--rose)","var(--lemon)","var(--ink)","#acf4bd"][i%4]
     });
   }
@@ -433,7 +432,9 @@ onBeforeUnmount(()=>{
       </div>
       <button v-else-if="current.postId" type="button" class="yr-read" @click="readPost">{{current.link}} ↗</button>
       <div v-if="current.k==='words'" class="yr-opening" :class="{paused}" aria-hidden="true">
-        <span v-for="(piece,i) in confetti.slice(0,12)" :key="i" :style="piece">tucutú</span>
+        <div v-for="([start,end],row) in [[0,2],[2,5],[5,9],[9,12]]" :key="row">
+          <span v-for="(piece,i) in confetti.slice(start,end)" :key="i" :style="piece">tucutú</span>
+        </div>
       </div>
     </section>
       <div v-if="current?.k==='words'" class="yr-tucutus" :class="{paused}" aria-hidden="true"><span v-for="(piece,i) in confetti.slice(12)" :key="i" :style="piece">tucutú</span></div>
