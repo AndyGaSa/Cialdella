@@ -244,7 +244,7 @@ onBeforeUnmount(()=>{
         </a>
       </figure>
       <div v-if="current.k==='words'" class="yr-tucutus" aria-hidden="true"><span v-for="i in 14" :key="i" :style="{'--i':i}">tucutú</span></div>
-      <div v-if="current.k==='cry'" class="yr-scribble" aria-hidden="true"><span>999</span><svg class="yr-strike" viewBox="0 0 190 84" preserveAspectRatio="none"><path d="M4 62 C30 26 52 78 78 40 S124 26 150 54"/><path d="M4 40 C34 74 58 24 86 60 S130 72 150 36"/><path d="M6 72 C40 40 72 72 104 36 S138 40 148 64"/></svg></div>
+      <div v-if="current.k==='cry'" class="yr-scribble" aria-hidden="true"><span>999</span><svg class="yr-strike" viewBox="0 0 190 84" preserveAspectRatio="none"><path d="M2 13 C34 6 58 19 88 12 S132 7 154 14"/><path d="M2 27 C36 20 62 33 92 26 S134 21 154 28"/><path d="M2 41 C34 34 60 47 90 40 S132 35 154 42"/><path d="M2 55 C36 48 62 61 92 54 S134 49 154 56"/><path d="M2 69 C34 62 58 75 88 68 S132 63 154 70"/></svg></div>
       <h2>{{current.title}}</h2>
       <h3 v-if="current.line">{{current.line}}</h3>
       <div v-if="current.k==='chart'" class="yr-tape-note" aria-hidden="true">a ver si<br>escribimos<br>un poquito más 🙈</div>
