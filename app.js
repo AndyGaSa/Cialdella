@@ -41,6 +41,7 @@ export default {
       hasInitialized: false,
       initialPosts: null,
       postsRequest: 0,
+      nextPostPage: null,
       likesRequest: 0,
       restaurantsRequest: 0,
       isMobile: window.matchMedia("(max-width: 960px)").matches,
@@ -159,6 +160,7 @@ export default {
     },
   },
   beforeUnmount() {
+    this.moreObserver?.disconnect();
     if (this.mediaQuery && this.handleMediaChange) {
       this.mediaQuery.removeEventListener("change", this.handleMediaChange);
     }
@@ -233,6 +235,9 @@ export default {
         window.removeEventListener("keydown", this.handleKeydown);
         this.hasInitialized = false;
         this.posts = [];
+        this.nextPostPage = null;
+        this.postsRequest++;
+        this.isLoading = false;
         this.likes = [];
         this.restaurants = [];
         this.currentPost = null;
@@ -347,7 +352,7 @@ export default {
       this.purgeStaleCaches();
       const cachedPosts = this.readCache(this.cacheKey("posts"));
       if (cachedPosts?.length) {
-        this.posts = cachedPosts;
+        this.posts = cachedPosts.slice(0, 18);
       }
       const cachedLikes = this.readCache(this.cacheKey("likes"));
       if (cachedLikes) {
@@ -678,18 +683,38 @@ export default {
       if (!item?.caption) return false;
       return !this.isFileName(item.caption);
     },
-    async loadPosts(pending = null) {
+    observeMorePosts(node) {
+      this.moreObserver?.disconnect();
+      if (!node || !window.IntersectionObserver || this.errorMsg) return;
+      this.moreObserver = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting) && node.isConnected && this.view === "list") {
+            this.loadPosts(null, this.nextPostPage);
+          }
+        },
+        { rootMargin: "600px" },
+      );
+      this.moreObserver.observe(node);
+    },
+    async loadPosts(pending = null, page = 1) {
+      if (!page || (page > 1 && (this.isLoading || page !== this.nextPostPage))) return;
       this.lightbox = { open: false, url: "" };
       this.errorMsg = "";
       this.isLoading = true;
       const userId = this.currentUserId;
       const request = ++this.postsRequest;
       try {
-        const result = pending ? await pending : { items: await backend.listPosts() };
+        const result = pending ? await pending : await backend.listPosts(page);
         if (result.error) throw result.error;
         if (!this.gateUnlocked || this.currentUserId !== userId || request !== this.postsRequest) return;
-        this.posts = result.items;
-        this.writeCache(this.cacheKey("posts"), this.posts);
+        this.nextPostPage = result.nextPage;
+        if (page === 1) {
+          this.posts = result.items;
+          this.writeCache(this.cacheKey("posts"), this.posts);
+        } else {
+          const seen = new Set(this.posts.map((post) => post.id));
+          this.posts.push(...result.items.filter((post) => !seen.has(post.id)));
+        }
       } catch (error) {
         if (request === this.postsRequest) this.errorMsg = `No pude cargar los posts. ${error.message}`;
       } finally {
