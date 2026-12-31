@@ -60,6 +60,14 @@ function fakePocketBase(seed = {}) {
         return record;
       };
       return {
+        async getList(page, size, options) {
+          calls.push([name + ".getList", page, size, options]);
+          return {
+            page,
+            totalPages: Math.ceil(rows.size / size),
+            items: [...rows.values()].slice((page - 1) * size, page * size),
+          };
+        },
         async getFullList(options = {}) {
           calls.push([`${name}.getFullList`, options]);
           return [...rows.values()].map((row) => ({ ...row }));
@@ -368,9 +376,9 @@ test("The post index is projected and never requests a protected file token", as
   const pb = fakePocketBase({ posts: [{ id: "post1", title: "hello", body: "text" }] });
   const backend = createBackend(pb);
   const posts = await backend.listPosts();
-  expect(posts[0].title).toBe("hello");
+  expect(posts.items[0].title).toBe("hello");
   expect(pb.calls).toEqual([
-    ["posts.getFullList", { sort: "-created", fields: "id,title,body,status,owner,created,updated" }],
+    ["posts.getList", 1, 18, { sort: "-created,-id", fields: "id,title,body,status,owner,created,updated" }],
   ]);
 });
 
@@ -378,7 +386,7 @@ test("Returning users load the posts index and refresh authentication in paralle
   const pb = fakePocketBase({ posts: [{ id: "post1", title: "hello" }] });
   const backend = createBackend(pb);
   const pending = backend.initialSession();
-  expect(pb.calls.map(([name]) => name)).toEqual(["posts.getFullList", "users.authRefresh"]);
+  expect(pb.calls.map(([name]) => name)).toEqual(["posts.getList", "users.authRefresh"]);
   const result = await pending;
   expect(result.record.id).toBe(pb.authStore.record.id);
   expect((await result.posts).items[0].title).toBe("hello");
@@ -404,4 +412,16 @@ test("Concurrent protected media loads share a short-lived token for the same us
   pb.authStore.record = users[1];
   await backend.listLikes("fiona");
   expect(pb.calls.filter(([name]) => name === "files.getToken")).toHaveLength(2);
+});
+
+test("Post pages keep a final partial page and stop at its end", async () => {
+  const backend = createBackend(
+    fakePocketBase({ posts: Array.from({ length: 19 }, (_, i) => ({ id: String(i), title: String(i) })) }),
+  );
+  const first = await backend.listPosts();
+  expect(first.items).toHaveLength(18);
+  expect(first.nextPage).toBe(2);
+  const last = await backend.listPosts(first.nextPage);
+  expect(last.items).toHaveLength(1);
+  expect(last.nextPage).toBeNull();
 });

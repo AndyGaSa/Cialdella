@@ -167,13 +167,16 @@ export function createBackend(pb) {
     }
   }
 
-  async function listPosts() {
+  async function listPosts(page = 1) {
     try {
-      const records = await pb.collection("posts").getFullList({
-        sort: "-created",
+      const result = await pb.collection("posts").getList(page, 18, {
+        sort: "-created,-id",
         fields: "id,title,body,status,owner,created,updated",
       });
-      return records.map((record) => mapPost(pb, record, ""));
+      return {
+        items: result.items.map((record) => mapPost(pb, record, "")),
+        nextPage: result.page < result.totalPages ? result.page + 1 : null,
+      };
     } catch (error) {
       throw asError(error);
     }
@@ -183,7 +186,7 @@ export function createBackend(pb) {
     const userId = pb.authStore.record?.id;
     if (!pb.authStore.isValid || !userId) return { record: null, posts: null };
     const posts = listPosts().then(
-      (items) => ({ items }),
+      (result) => result,
       (error) => ({ error }),
     );
     const record = await refreshSession();
