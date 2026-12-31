@@ -754,11 +754,38 @@ body:has(.yr-link) .page--journal .content {
   width: 100%;
 }
 .yr .yr-love {
+  position: relative;
   flex-basis: 100%;
-  margin: 0 0 2px;
+  max-width: 92%;
+  margin: 0 auto 26px;
+  padding: 10px 16px;
+  background: var(--lemon);
+  color: var(--fig);
+  border: 2px solid var(--fig);
+  border-radius: 4px 18px 5px 16px;
+  box-shadow: 4px 5px var(--berry);
   text-align: center;
-  font-weight: 750;
+  font-size: 1.12em;
+  font-weight: 800;
+  line-height: 1.2;
   letter-spacing: -0.02em;
+  transform: rotate(-2deg);
+}
+.yr .yr-love b {
+  color: var(--berry);
+  white-space: nowrap;
+}
+.yr .yr-love svg {
+  position: absolute;
+  left: 12%;
+  bottom: -38px;
+  width: 52px;
+  height: 38px;
+  fill: none;
+  stroke: var(--berry);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .yr .yr-tape-note {
