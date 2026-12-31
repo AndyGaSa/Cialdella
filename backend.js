@@ -1,3 +1,5 @@
+// Private renditions are separate from the attachments shown in the editor.
+const wrappedVariant = /^wrapped26_([a-z0-9]{15})_(mov|tik)_[a-z0-9]+\.(mp4|webm)$/i;
 import PocketBase from "pocketbase";
 
 // Production PocketBase origin (cutover 2026-12-29). Caddy routes only
@@ -230,7 +232,7 @@ export function createBackend(pb) {
     if (missing.length) {
       throw new Error("Algún archivo ya no está en el servidor. Recarga la página y vuelve a intentarlo.");
     }
-    const removed = currentFiles.filter((file) => !keep.includes(file));
+    const removed = currentFiles.filter((file) => !keep.includes(file) && !wrappedVariant.test(file));
     const newItems = pending.filter((item) => item.file);
 
     let added = [];
@@ -354,13 +356,29 @@ export function createBackend(pb) {
           .catch(() => []),
       ]);
       if (!pb.authStore.isValid || pb.authStore.record?.id !== userId) throw new Error("Sesión caducada");
+      const variants = new Map();
+      if (token)
+        for (const record of posts) {
+          for (const file of record.media_files || []) {
+            const match = wrappedVariant.exec(file);
+            if (!match) continue;
+            const [, id, kind, format] = match;
+            const key = id + ":" + kind;
+            if (!variants.has(key)) variants.set(key, {});
+            variants.get(key)[format] = pb.files.getURL(record, file, { token });
+          }
+        }
       return {
         posts: posts
           .filter((p) => p.status === "published")
           .map((p) => {
             const post = mapPost(pb, p, token);
             post.author = p.expand?.owner?.person_key || "";
-            // Stored files only, except external videos (the poem) which play from their URL.
+            post.tiktokSources = variants.get(p.id + ":tik");
+            for (const media of post.media) {
+              if (media.type === "video" && /\.mov$/i.test(media.path))
+                media.sources = variants.get(p.id + ":mov");
+            }
             post.media = post.media.filter(
               (m) => m.url && ((m.path && m.url !== m.external_url) || m.type === "video"),
             );

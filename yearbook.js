@@ -120,6 +120,7 @@ export function buildStories({ posts, visits, likes, wishlist = [] }, strip = pl
       if (!movies.some((m) => m.tiktok === match[0]))
         movies.push({
           tiktok: match[0],
+          sources: post.tiktokSources,
           postId: post.id,
           title: post.title,
           date: d.slice(8) + " " + months[Number(d.slice(5, 7)) - 1],
@@ -128,6 +129,7 @@ export function buildStories({ posts, visits, likes, wishlist = [] }, strip = pl
     for (const media of post.media || []) {
       const item = {
         url: media.url,
+        sources: media.sources,
         postId: post.id,
         title: post.title,
         date: d.slice(8) + " " + months[Number(d.slice(5, 7)) - 1],

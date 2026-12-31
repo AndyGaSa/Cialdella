@@ -1843,46 +1843,62 @@ body:has(.yr-link) .page--journal .content {
   margin-top: 6px;
 }
 
-/* Prado photos: the frame stays put; the photo itself flips in with a
-   3D turn (perspective on the figure), landing flat. Caption rises. */
-.yr[data-kind="photo"] figure {
-  perspective: 900px;
+.yr-stack {
+  display: grid;
+  overflow: hidden;
+  background: #25122a;
 }
-.yr[data-kind="photo"] figure img.yr-photo-img {
-  transform-origin: 50% 50%;
-  backface-visibility: hidden;
-  will-change: transform, opacity;
-  animation: yr-photo-flip 0.72s cubic-bezier(0.22, 0.9, 0.3, 1.12) both;
+.yr-stack img {
+  grid-area: 1/1;
+  min-width: 0;
 }
-@keyframes yr-photo-flip {
-  0% {
-    opacity: 0;
-    transform: rotateY(-82deg) rotate(-2deg) scale(0.92);
+.yr[data-kind="photo"] figure .yr-stack img.yr-photo-img {
+  animation: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .yr[data-kind="photo"] figure .yr-stack img + img.yr-photo-img {
+    animation: yr-dissolve 0.62s ease-in-out both;
   }
-  55% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 1;
-    transform: rotateY(0deg) rotate(0deg) scale(1);
+  .yr-ink polyline {
+    animation: yr-graphite 1.15s linear 0.85s both;
   }
 }
-.yr[data-kind="photo"] figure figcaption {
-  animation: yr-caption-rise 0.72s cubic-bezier(0.22, 0.9, 0.3, 1) both;
-}
-@keyframes yr-caption-rise {
+@keyframes yr-dissolve {
   from {
     opacity: 0;
-    transform: translateY(10px);
   }
   to {
     opacity: 1;
-    transform: none;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .yr[data-kind="photo"] figure img.yr-photo-img,
-  .yr[data-kind="photo"] figure figcaption {
-    animation: none;
+.yr-ink polyline {
+  fill: none;
+  stroke: #2b2227;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  opacity: 0.94;
+}
+@keyframes yr-graphite {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.yr-tip {
+  animation: yr-lift 1.35s linear 0.85s both;
+  filter: drop-shadow(1px 2px 1px #32132040);
+}
+@keyframes yr-lift {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  3%,
+  85% {
+    opacity: 1;
   }
 }
