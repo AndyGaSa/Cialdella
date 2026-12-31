@@ -369,5 +369,214 @@
         refreshVideos()
       })()
     </script>
+    <script>
+      (() => {
+        const root = document.documentElement
+        const motion = matchMedia("(prefers-reduced-motion: reduce)")
+        const style = document.createElement("style")
+        style.textContent = `
+          html[data-fiesta="nuevo"] {
+            --tone:#182954; --trim:#91591a;
+            --sky:radial-gradient(ellipse at 12% 0%,#395482,transparent 58%),
+              radial-gradient(ellipse at 100% 100%,#744564,transparent 62%),#101938;
+          }
+          html[data-fiesta="nuevo"] body, html[data-fiesta="nuevo"] .gate {
+            background:var(--sky) fixed;
+          }
+          html[data-fiesta="nuevo"] :is(.brand,.gate-card,.sidebar-card,.post-card,.post-detail):not(.post-detail--draft) {
+            background:linear-gradient(145deg,#fffdfa 48%,#f7f3ff);
+            border:1px solid #edcd91;
+            box-shadow:inset 0 0 0 4px #fffaf1,inset 0 0 0 5px #d6ab654d,0 12px 30px #090e2838;
+          }
+          html[data-fiesta="nuevo"] .primary {
+            background:linear-gradient(115deg,#182854,#493d71);
+            box-shadow:inset 0 0 0 1px #e6bb77;
+          }
+          html[data-fiesta="nuevo"] .gate-card::before, html[data-fiesta="nuevo"] .brand::after {
+            content:var(--toast);
+            white-space:pre-line;
+            padding:10px 0;
+            font:italic 600 1.15rem/1.45 Fraunces,serif;
+            background:linear-gradient(90deg,transparent,#f7dfb3a8,transparent);
+            color:#814e14;
+          }
+          html[data-fiesta="nuevo"] .post-card > .date::after {
+            content:"   ✧"; color:#ac711f;
+          }
+          html[data-fiesta="nuevo"] .post-detail > h3 {
+            color:#233563; border-bottom:1px solid #dbb878; padding-bottom:12px;
+          }
+          .midnight-sky { position:fixed; inset:0; width:100%; height:100%; z-index:9999; pointer-events:none }
+        `
+        document.head.append(style)
+        let dispose
+        function refresh() {
+          const active = root.dataset.fiesta === "nuevo"
+          if (active) {
+            const date = new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid"}).format(new Date())
+            const year = Number(date.slice(0,4)) + Number(date.slice(5,7) === "12")
+            root.style.setProperty("--toast",'"✦  ' + year + '  ✦\\A ¡Feliz Año Nuevo!"')
+          }
+          if (!active || motion.matches || document.hidden) {
+            dispose?.()
+            dispose = null
+          } else if (!dispose) dispose = celebrate()
+        }
+        let entered = false
+        function celebrate() {
+          const canvas = document.createElement("canvas")
+          canvas.className = "midnight-sky"
+          canvas.setAttribute("aria-hidden","true")
+          const ctx = canvas.getContext("2d")
+          if (!ctx) return
+          document.body.append(canvas)
+          const random = Math.random
+          const colors = ["#ffcf70","#ffe9b0","#ffa2b9","#9ee8ff","#c9adff"]
+          const flakes = Array.from({length:52},()=>({x:random(),y:random(),r:0.6+random()*1.8}))
+          const particles = []
+          const banks = new Map()
+          let width,height,frame,previous=0,time=0,next=0.45,dirty=true
+          function resize() {
+            width = innerWidth
+            height = innerHeight
+            const scale = Math.min(devicePixelRatio,1.5)
+            canvas.width = width*scale
+            canvas.height = height*scale
+            ctx.setTransform(scale,0,0,scale,0,0)
+            dirty = true
+          }
+          resize()
+          function burst(x,y,kind) {
+            const count = kind === "snow" ? 14 : kind === "paper" ? 46 : 34
+            const color = colors[Math.floor(random()*colors.length)]
+            for (let i=0;i<count && particles.length<180;i++) {
+              const angle = i*6.283/count
+              const speed = 45+random()*95
+              const paper = kind === "paper"
+              const snow = kind === "snow"
+              particles.push({
+                x,y,kind,angle,
+                vx:paper ? (x ? -1 : 1)*random()*width*0.66 : Math.cos(angle)*speed,
+                vy:paper ? -160-random()*350 : Math.sin(angle)*speed-(snow ? 55 : 0),
+                color:snow ? "#effaff" : paper ? colors[i%colors.length] : i%4 ? color : "#fff3c6",
+                life:paper ? 2.45 : 0.75+random()*0.55
+              })
+            }
+          }
+          function measure() {
+            dirty=false
+            const visible = new Set()
+            for (const card of document.querySelectorAll(".gate-card,.brand,.post-card:not(.skeleton-card),.post-detail,.sidebar-card")) {
+              const rect = card.getBoundingClientRect()
+              if (!rect.width || rect.top<0 || rect.top>height) continue
+              visible.add(card)
+              if (!banks.has(card)) banks.set(card,[0,1].map(side=>({side,phase:random()*6,ready:-4})))
+              for (const bank of banks.get(card)) {
+                bank.size=Math.min(46,rect.width*0.16)
+                bank.base=rect.left+rect.width*(bank.side ? 0.73 : 0.25)
+                bank.y=rect.top+2
+              }
+            }
+            for (const card of banks.keys()) if (!visible.has(card)) banks.delete(card)
+          }
+          function crumble(bank) {
+            if (time-bank.ready<1) return
+            bank.ready=time
+            burst(bank.x,bank.y,"snow")
+          }
+          function touch(event) {
+            for (const pair of banks.values()) for (const bank of pair) {
+              if (Math.abs(event.clientX-bank.x)<bank.size && Math.abs(event.clientY-bank.y)<21) crumble(bank)
+            }
+          }
+          function draw(now) {
+            frame=requestAnimationFrame(draw)
+            if (now-previous<32) return
+            const dt=Math.min(0.06,(now-previous)/1000)
+            previous=now
+            time+=dt
+            if (dirty) measure()
+            ctx.clearRect(0,0,width,height)
+            if (!entered && time>0.22 && document.querySelector(".vue-ready")) {
+              entered=true
+              for (const x of [0,width]) burst(x,height*0.55,"paper")
+            }
+            if (time>next) {
+              const x=width*(random()<0.5 ? 0.15 : 0.85)
+              burst(x,height*(0.07+random()*0.14),"star")
+              next=time+4+random()*3
+            }
+            ctx.fillStyle="#ffffffbd"
+            for (const f of flakes) {
+              f.y=(f.y+dt*f.r*17/height)%1
+              ctx.beginPath()
+              ctx.arc(f.x*width+10*Math.sin(time+f.x*50),f.y*height,f.r,0,7)
+              ctx.fill()
+            }
+            for (const pair of banks.values()) for (const b of pair) {
+              b.x=b.base+Math.sin(time*0.8+b.phase)*8
+              if (time-b.ready>10+b.phase) crumble(b)
+              const size=b.size*Math.min(1,(time-b.ready)/3)
+              if (size<1) continue
+              ctx.save()
+              ctx.translate(b.x,b.y)
+              ctx.scale(size/44,size/44)
+              ctx.fillStyle="#fff"
+              ctx.strokeStyle="#c7def2"
+              ctx.beginPath()
+              ctx.moveTo(-44,0)
+              ctx.quadraticCurveTo(-40,-9,-26,-7)
+              ctx.bezierCurveTo(-19,-18,2,-16,10,-8)
+              ctx.quadraticCurveTo(36,-13,44,0)
+              ctx.bezierCurveTo(28,5,21,-1,18,5)
+              ctx.bezierCurveTo(15,13,11,2,6,2)
+              ctx.quadraticCurveTo(-25,6,-44,0)
+              ctx.fill()
+              ctx.stroke()
+              ctx.restore()
+            }
+            for (let i=particles.length-1;i>=0;i--) {
+              const p=particles[i]
+              p.life-=dt
+              if (p.life<=0) { particles.splice(i,1); continue }
+              p.x+=dt*p.vx
+              p.y+=dt*p.vy
+              p.vy+=dt*(p.kind==="star" ? 85 : 420)
+              ctx.save()
+              ctx.globalAlpha=Math.min(1,p.life*1.6)
+              ctx.translate(p.x,p.y)
+              ctx.fillStyle=p.color
+              if (p.kind==="star") {
+                ctx.rotate(Math.atan2(p.vy,p.vx))
+                ctx.fillRect(-10,-1,12,2)
+              } else {
+                ctx.rotate(p.angle+time*5)
+                ctx.fillRect(-3,-3,6,p.kind==="snow" ? 6 : 10*Math.cos(time*7+p.angle))
+              }
+              ctx.restore()
+            }
+          }
+          const invalidate=()=>{ dirty=true }
+          const observer=new MutationObserver(invalidate)
+          observer.observe(document.getElementById("app"),{childList:true,subtree:true})
+          addEventListener("resize",resize)
+          addEventListener("scroll",invalidate,true)
+          addEventListener("pointerdown",touch)
+          frame=requestAnimationFrame(draw)
+          return ()=>{
+            cancelAnimationFrame(frame)
+            observer.disconnect()
+            removeEventListener("resize",resize)
+            removeEventListener("scroll",invalidate,true)
+            removeEventListener("pointerdown",touch)
+            canvas.remove()
+          }
+        }
+        new MutationObserver(refresh).observe(root,{attributes:true,attributeFilter:["data-fiesta"]})
+        document.addEventListener("visibilitychange",refresh)
+        motion.addEventListener("change",refresh)
+        refresh()
+      })()
+    </script>
   </body>
 </html>
